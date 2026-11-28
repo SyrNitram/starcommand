@@ -1,0 +1,171 @@
+/* StarCommand — app compagnon */
+:root {
+  --bg: #0b0f14;
+  --panel-bg: #11161d;
+  --el-bg: #1a222c;
+  --el-border: #2a3644;
+  --text: #dce3ea;
+  --text-dim: #7d8a99;
+  --accent: #4fc3f7;
+  --danger: #e57373;
+  --ok: #81c784;
+  --nav-bg: #0e1319;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  -webkit-user-select: none; user-select: none;
+  touch-action: manipulation;
+}
+#app { display: flex; flex-direction: column; height: 100vh; }
+
+/* ---------------------------------------------------------------- nav bar */
+#nav { display: flex; align-items: center; background: var(--nav-bg); border-bottom: 1px solid var(--el-border); z-index: 5; }
+#nav.vertical { flex-direction: column; }
+.nav-arrow {
+  background: none; border: none; color: var(--accent);
+  font-size: 1.6em; padding: 0.3em 0.8em; cursor: pointer; min-width: 44px; min-height: 36px;
+}
+.nav-arrow:active { background: rgba(79, 195, 247, 0.15); }
+.nav-tabs { display: flex; flex: 1; overflow-x: auto; scrollbar-width: none; }
+.nav-tabs::-webkit-scrollbar { display: none; }
+#nav.vertical .nav-tabs { flex-direction: column; flex: 1; overflow-y: auto; }
+.nav-tab {
+  background: none; border: none; color: var(--text-dim);
+  padding: 0.5em 1em; font-size: 0.95em; cursor: pointer; white-space: nowrap;
+  border-bottom: 2px solid transparent;
+}
+.nav-tab.active { color: var(--text); border-bottom-color: var(--accent); }
+#nav.vertical .nav-tab { border-bottom: none; border-left: 2px solid transparent; }
+#nav.vertical .nav-tab.active { border-left-color: var(--accent); }
+
+/* ---------------------------------------------------------------- panel */
+#panel-area { flex: 1; position: relative; overflow: hidden; }
+.panel-grid {
+  position: absolute; inset: 0;
+  display: grid; gap: 6px; padding: 6px;
+  background:
+    linear-gradient(var(--panel-bg) 0%, var(--panel-bg) 100%);
+}
+.panel-grid.editing {
+  background-image:
+    linear-gradient(rgba(79,195,247,0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(79,195,247,0.07) 1px, transparent 1px);
+}
+
+/* ---------------------------------------------------------------- elements */
+.el {
+  position: relative;
+  background: var(--el-bg);
+  border: 1px solid var(--el-border);
+  border-radius: 8px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+  padding: 4px;
+  transition: transform 0.05s;
+}
+.el:active { transform: scale(0.97); }
+.el .icon { font-size: 1.8em; line-height: 1.2; }
+.el .label { font-size: 0.8em; color: var(--text-dim); text-align: center; margin-top: 2px; word-break: break-word; }
+.el.pressed { background: rgba(79, 195, 247, 0.25); border-color: var(--accent); }
+.el.ptt.pressed { background: rgba(229, 115, 115, 0.3); border-color: var(--danger); }
+.el.selected { outline: 2px dashed var(--accent); outline-offset: 2px; }
+.el .resize-handle {
+  position: absolute; right: 0; bottom: 0; width: 18px; height: 18px;
+  background: linear-gradient(135deg, transparent 50%, var(--accent) 50%);
+  cursor: nwse-resize; display: none;
+}
+.panel-grid.editing .el .resize-handle { display: block; }
+
+/* indicateurs */
+.el.indicator { cursor: default; }
+.el.indicator:active { transform: none; }
+.el .ind-label { font-size: 0.72em; color: var(--text-dim); align-self: flex-start; }
+.el .ind-value { font-size: 1.35em; font-weight: 600; font-variant-numeric: tabular-nums; }
+.el .ind-bar { width: 100%; height: 8px; background: #0a0e13; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+.el .ind-bar > div { height: 100%; background: var(--accent); transition: width 0.2s; }
+.el.indicator.bool.on { border-color: var(--ok); }
+.el.indicator.bool.on .ind-value { color: var(--ok); }
+.el.indicator.bool.off .ind-value { color: var(--danger); }
+
+/* ---------------------------------------------------------------- status */
+#status-bar {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--nav-bg); border-top: 1px solid var(--el-border);
+  padding: 2px 10px; font-size: 0.75em; color: var(--text-dim);
+}
+#conn-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); }
+#conn-dot.ok { background: var(--ok); }
+
+/* ---------------------------------------------------------------- toasts */
+#toast-area { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 100; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+.toast {
+  background: rgba(20, 28, 38, 0.95); border: 1px solid var(--accent);
+  color: var(--text); padding: 8px 18px; border-radius: 20px; font-size: 0.9em;
+  animation: toast-in 0.2s ease-out; max-width: 80vw;
+}
+@keyframes toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+
+/* ---------------------------------------------------------------- log drawer */
+#log-drawer {
+  position: fixed; bottom: 0; left: 0; right: 0; max-height: 0; overflow: hidden;
+  background: rgba(8, 12, 16, 0.97); border-top: 1px solid var(--el-border);
+  transition: max-height 0.2s; z-index: 90; font-size: 0.75em;
+}
+#log-drawer.open { max-height: 30vh; overflow-y: auto; }
+#log-lines { padding: 6px 10px; }
+#log-lines .line { color: var(--text-dim); white-space: pre-wrap; }
+#log-lines .line.error { color: var(--danger); }
+#log-lines .line.warning { color: #ffb74d; }
+
+/* ---------------------------------------------------------------- editor */
+#edit-toggle {
+  position: fixed; top: 8px; right: 8px; z-index: 110;
+  background: var(--el-bg); color: var(--text-dim); border: 1px solid var(--el-border);
+  border-radius: 8px; font-size: 1.1em; padding: 6px 10px; cursor: pointer;
+}
+#editor {
+  position: fixed; top: 0; right: 0; bottom: 0; width: min(360px, 92vw);
+  background: var(--panel-bg); border-left: 1px solid var(--el-border);
+  z-index: 105; display: flex; flex-direction: column;
+  box-shadow: -4px 0 20px rgba(0,0,0,0.5);
+}
+#editor.hidden { display: none; }
+#editor-tabs { display: flex; border-bottom: 1px solid var(--el-border); }
+#editor-tabs button {
+  flex: 1; background: none; border: none; color: var(--text-dim);
+  padding: 10px 4px; cursor: pointer; font-size: 0.9em; border-bottom: 2px solid transparent;
+}
+#editor-tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
+#editor-body { flex: 1; overflow-y: auto; padding: 10px; }
+#editor-actions { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--el-border); flex-wrap: wrap; }
+#editor-actions button {
+  background: var(--el-bg); color: var(--text); border: 1px solid var(--el-border);
+  border-radius: 6px; padding: 8px 10px; cursor: pointer; font-size: 0.85em;
+}
+#editor-actions button.primary { background: var(--accent); color: #06222e; border-color: var(--accent); font-weight: 600; }
+
+.field { margin-bottom: 8px; }
+.field label { display: block; font-size: 0.75em; color: var(--text-dim); margin-bottom: 2px; }
+.field input, .field select, .field textarea {
+  width: 100%; background: var(--el-bg); color: var(--text);
+  border: 1px solid var(--el-border); border-radius: 6px; padding: 6px 8px; font-size: 0.9em;
+}
+.field textarea { font-family: Consolas, monospace; font-size: 0.8em; min-height: 60px; }
+.field-row { display: flex; gap: 6px; }
+.field-row .field { flex: 1; }
+.item-row {
+  display: flex; align-items: center; gap: 6px; padding: 6px;
+  background: var(--el-bg); border: 1px solid var(--el-border); border-radius: 6px; margin-bottom: 4px;
+  cursor: pointer; font-size: 0.85em;
+}
+.item-row.selected { border-color: var(--accent); }
+.item-row .grow { flex: 1; }
+.item-row button { background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 1em; padding: 2px 4px; }
+.item-row button:hover { color: var(--danger); }
+.section-title { font-size: 0.8em; color: var(--accent); margin: 10px 0 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+.hint { font-size: 0.72em; color: var(--text-dim); margin-top: 4px; line-height: 1.4; }

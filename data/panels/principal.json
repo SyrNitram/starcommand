@@ -1,0 +1,143 @@
+{
+  "id": "principal",
+  "name": "Principal",
+  "created": 1795828678.8636413,
+  "grid": {
+    "cols": 8,
+    "rows": 4
+  },
+  "elements": [
+    {
+      "id": "btn-headtracker",
+      "type": "button",
+      "x": 0,
+      "y": 0,
+      "w": 2,
+      "h": 1,
+      "label": "Head tracker",
+      "icon": "🎯",
+      "color": "#4fc3f7",
+      "bind": {
+        "kind": "function",
+        "id": "key.tap",
+        "params": {
+          "keys": "f9"
+        }
+      }
+    },
+    {
+      "id": "btn-capture",
+      "type": "button",
+      "x": 2,
+      "y": 0,
+      "w": 2,
+      "h": 1,
+      "label": "Capture",
+      "icon": "📷",
+      "color": "#81c784",
+      "bind": {
+        "kind": "function",
+        "id": "screen.capture",
+        "params": {
+          "mode": "full"
+        }
+      }
+    },
+    {
+      "id": "btn-focus",
+      "type": "button",
+      "x": 4,
+      "y": 0,
+      "w": 2,
+      "h": 1,
+      "label": "Focus jeu",
+      "icon": "🖥️",
+      "color": "#ffb74d",
+      "bind": {
+        "kind": "function",
+        "id": "window.focus",
+        "params": {}
+      }
+    },
+    {
+      "id": "btn-ptt",
+      "type": "button",
+      "x": 6,
+      "y": 0,
+      "w": 2,
+      "h": 1,
+      "label": "PTT",
+      "icon": "🎙️",
+      "color": "#e57373",
+      "ptt": true,
+      "bind": {}
+    },
+    {
+      "id": "ind-health",
+      "type": "indicator",
+      "kind": "bar",
+      "x": 0,
+      "y": 1,
+      "w": 4,
+      "h": 1,
+      "label": "Santé",
+      "path": "actor.health",
+      "min": 0,
+      "max": 100,
+      "unit": ""
+    },
+    {
+      "id": "ind-speed",
+      "type": "indicator",
+      "kind": "value",
+      "x": 4,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "Vitesse",
+      "path": "vehicle.speed",
+      "decimals": 0,
+      "unit": "m/s"
+    },
+    {
+      "id": "ind-fuel",
+      "type": "indicator",
+      "kind": "bar",
+      "x": 6,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "H2",
+      "path": "vehicle.h2_fuel",
+      "min": 0,
+      "max": 100,
+      "unit": ""
+    },
+    {
+      "id": "ind-ship",
+      "type": "indicator",
+      "kind": "value",
+      "x": 0,
+      "y": 2,
+      "w": 4,
+      "h": 1,
+      "label": "Vaisseau",
+      "path": "vehicle.name",
+      "decimals": 0,
+      "unit": ""
+    },
+    {
+      "id": "ind-uec",
+      "type": "indicator",
+      "kind": "value",
+      "x": 4,
+      "y": 2,
+      "w": 4,
+      "h": 1,
+      "label": "UEC",
+      "path": "actor.uec",
+      "decimals": 0,
+      "unit": " ¢"
+    }
+  ]
+}

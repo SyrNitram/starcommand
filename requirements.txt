@@ -1,0 +1,10 @@
+fastapi>=0.110
+uvicorn>=0.29
+grpcio>=1.60
+protobuf>=4.25
+pynput>=1.7
+mss>=9.0
+pycaw>=20240107
+comtypes>=1.2
+sounddevice>=0.4
+numpy>=1.26

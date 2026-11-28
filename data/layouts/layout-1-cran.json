@@ -1,0 +1,26 @@
+{
+  "id": "layout-1-cran",
+  "name": "Layout 1 écran",
+  "created": 1795828678.8643622,
+  "screens": [
+    {
+      "index": 1,
+      "name": "Principale",
+      "panels": [
+        "principal",
+        "principal-copie",
+        "principal-copie-2"
+      ],
+      "active": 0,
+      "nav": {
+        "orientation": "horizontal",
+        "show_arrows": true,
+        "show_tabs": true,
+        "swipe": true,
+        "arrow_position": "ends",
+        "tab_color": "#00ff00",
+        "arrow_color": "#1e88e5"
+      }
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "id": "exemple-ping",
+  "name": "Exemple : ping",
+  "created": 1795828678.8646998,
+  "mode": "once",
+  "steps": [
+    {
+      "type": "call",
+      "target": "log",
+      "params": {
+        "message": "routine ping démarrée"
+      }
+    },
+    {
+      "type": "wait",
+      "seconds": 0.5
+    },
+    {
+      "type": "call",
+      "target": "toast",
+      "params": {
+        "message": "Ping !",
+        "duration": 2
+      }
+    },
+    {
+      "type": "call",
+      "target": "state.set",
+      "params": {
+        "path": "local.last_ping",
+        "value": "ok"
+      }
+    }
+  ]
+}

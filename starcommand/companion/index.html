@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>StarCommand</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div id="app">
+  <div id="nav"></div>
+  <div id="panel-area"></div>
+
+  <div id="status-bar">
+    <span id="conn-dot" title="connexion"></span>
+    <span id="status-text">…</span>
+  </div>
+
+  <div id="toast-area"></div>
+  <div id="log-drawer"><div id="log-lines"></div></div>
+
+  <button id="edit-toggle" title="Mode édition">⚙</button>
+  <div id="editor" class="hidden">
+    <div id="editor-tabs">
+      <button data-tab="elements" class="active">Éléments</button>
+      <button data-tab="panel">Panel</button>
+      <button data-tab="layout">Layout</button>
+    </div>
+    <div id="editor-body"></div>
+    <div id="editor-actions">
+      <button id="btn-add-button">+ Bouton</button>
+      <button id="btn-add-indicator">+ Indicateur</button>
+      <button id="btn-save" class="primary">💾 Enregistrer</button>
+      <button id="btn-edit-exit">Quitter</button>
+    </div>
+  </div>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>
