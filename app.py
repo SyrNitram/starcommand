@@ -24,7 +24,7 @@ from urllib.parse import parse_qs, urlparse
 
 import qrcode
 from PySide6.QtCore import QCoreApplication, Qt, QTimer
-from PySide6.QtGui import QIcon, QImage, QPixmap
+from PySide6.QtGui import QIcon, QImage, QPixmap, QIntValidator
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import (
     QApplication,
@@ -47,15 +47,22 @@ from PySide6.QtWidgets import (
 
 APP_NAME = "StarCommand"
 SUBTITLE = "mock-up · étape 2 — menu principal"
-VERSION = "0.3"
+VERSION = "A.0.1"
 PORT = 8090
 SINGLE_MUTEX = "StarCommand_SingleInstance_Mutex"
 SINGLE_SERVER = "StarCommand_instance"
 DEVICE_TTL = 15  # secondes avant de considérer un appareil déconnecté
 # Mock data : layouts (écran -> liste de panneaux)
 LAYOUTS = {
-    "Cockpit": {"Écran 1": ["Panneau A", "Panneau B"], "Écran 2": ["Panneau C"]},
-    "Cockpit 3 écrans": {"Écran 1": ["Panneau A"], "Écran 2": ["Panneau B"], "Écran 3": ["Panneau C"]},
+    "Cockpit": [
+        {"num": 1, "nom": "MFD principal", "panneaux": ["MFD puissance", "MFD Shield", "MFD Configuration"]},
+        {"num": 2, "nom": "MFD secondaire", "panneaux": ["MFD puissance", "MFD Shield", "MFD Configuration"]},
+    ],
+    "Cockpit 3 écrans": [
+        {"num": 1, "nom": "MFD principal", "panneaux": ["MFD puissance"]},
+        {"num": 2, "nom": "MFD secondaire", "panneaux": ["MFD Shield"]},
+        {"num": 3, "nom": "TPS", "panneaux": ["Contrôle caméra", "État santé et mission"]},
+    ],
 }
 
 # Mock data : appareils connus (partagés menu principal + paramètres)
@@ -256,10 +263,11 @@ def connected_devices() -> list:
 
 
 def make_qr_pixmap(url: str, size: int = 168) -> QPixmap:
-    img = qrcode.make(url).convert("RGB")
-    qimg = QImage(img.tobytes(), img.width, img.height, QImage.Format_RGB888)
+    img = qrcode.make(url).convert("RGBA")
+    data = img.tobytes()
+    qimg = QImage(data, img.width, img.height, img.width * 4, QImage.Format_RGBA8888)
     return QPixmap.fromImage(qimg).scaled(
-        size, size, Qt.KeepAspectRatio, Qt.SmoothTransformation
+        size, size, Qt.KeepAspectRatio, Qt.FastTransformation
     )
 
 
@@ -321,14 +329,22 @@ class MainWindow(QMainWindow):
         header = QHBoxLayout()
         title_block = QVBoxLayout()
         title_block.setSpacing(2)
-        title = QLabel(f"{APP_NAME} v{VERSION}")
+        title_row = QHBoxLayout()
+        title = QLabel(APP_NAME)
         title.setObjectName("title")
-        subtitle = QLabel(SUBTITLE)
-        subtitle.setObjectName("subtitle")
-        title_block.addWidget(title)
-        title_block.addWidget(subtitle)
-        header.addLayout(title_block)
-        header.addStretch(1)
+        title_row.addWidget(title)
+        self.status_dot = QLabel("●")
+        self.status_dot.setStyleSheet("color: #50dc82; font-size: 15px;")
+        title_row.addWidget(self.status_dot)
+        self.status_text = QLabel("ACTIF")
+        self.status_text.setObjectName("statusText")
+        title_row.addWidget(self.status_text)
+        title_row.addStretch(1)
+        title_block.addLayout(title_row)
+        version = QLabel(f"V {VERSION}")
+        version.setObjectName("subtitle")
+        title_block.addWidget(version)
+        header.addLayout(title_block, 1)
         self.btn_power = QPushButton("⏻")
         self.btn_power.setObjectName("btnIcon")
         self.btn_power.setFixedWidth(40)
@@ -341,51 +357,46 @@ class MainWindow(QMainWindow):
         self.btn_settings.setToolTip("Paramètres")
         self.btn_settings.clicked.connect(self.ctrl.open_settings)
         header.addWidget(self.btn_settings)
-        self.status_dot = QLabel("●")
-        self.status_dot.setStyleSheet("color: #50dc82; font-size: 15px;")
-        self.status_text = QLabel("ACTIF")
-        self.status_text.setObjectName("statusText")
-        header.addWidget(self.status_dot)
-        header.addWidget(self.status_text)
         lay.addLayout(header)
 
         line = QFrame()
         line.setObjectName("hline")
         lay.addWidget(line)
 
-        # --- carte : démarrage rapide (lien + QR) ---
+        # --- carte : connexions (lien + QR côte à côte) ---
         conn = QFrame()
         conn.setObjectName("card")
         conn_lay = QVBoxLayout(conn)
         conn_lay.setContentsMargins(16, 16, 16, 16)
         conn_lay.setSpacing(10)
-        conn_title = QLabel("DÉMARRAGE RAPIDE")
+        conn_title = QLabel("CONNEXIONS")
         conn_title.setObjectName("cardTitle")
         conn_lay.addWidget(conn_title)
-
         url = f"http://{self.ctrl.ip}:{self.ctrl.port}/"
+        conn_row = QHBoxLayout()
+        conn_row.setSpacing(12)
+        left_block = QVBoxLayout()
+        left_block.setSpacing(6)
         link = QLabel(f'<a href="{url}">{url}</a>')
         link.setObjectName("link")
         link.setTextFormat(Qt.RichText)
         link.setOpenExternalLinks(True)
         link.setTextInteractionFlags(Qt.TextBrowserInteraction)
-        conn_lay.addWidget(link)
-
-        qr_row = QHBoxLayout()
-        qr_row.setSpacing(12)
+        left_block.addWidget(link)
+        hint = QLabel("Scannez ou ouvrez le lien")
+        hint.setObjectName("hint")
+        hint.setWordWrap(True)
+        left_block.addWidget(hint)
+        conn_row.addLayout(left_block, 1)
         qr_wrap = QFrame()
         qr_wrap.setObjectName("qrframe")
         qr_wrap_lay = QVBoxLayout(qr_wrap)
         qr_wrap_lay.setContentsMargins(6, 6, 6, 6)
         qr_label = QLabel()
-        qr_label.setPixmap(make_qr_pixmap(url))
+        qr_label.setPixmap(make_qr_pixmap(url, 120))
         qr_wrap_lay.addWidget(qr_label)
-        qr_row.addWidget(qr_wrap, 0, Qt.AlignTop)
-        hint = QLabel("Scannez ce QR avec un appareil\npour le connecter, ou ouvrez le lien.")
-        hint.setObjectName("hint")
-        hint.setWordWrap(True)
-        qr_row.addWidget(hint, 1)
-        conn_lay.addLayout(qr_row)
+        conn_row.addWidget(qr_wrap, 0, Qt.AlignTop)
+        conn_lay.addLayout(conn_row)
         lay.addWidget(conn)
 
         # --- carte : appareils connectés ---
@@ -450,7 +461,7 @@ class MainWindow(QMainWindow):
             spin = QSpinBox()
             spin.setRange(0, 99)
             spin.setValue(known["numero"] if known else 0)
-            spin.setFixedWidth(48)
+            spin.setFixedWidth(64)
             spin.setToolTip("Numéro d'écran (éditable)")
             row.addWidget(spin)
             nom = QLabel(known["nom"] if known else d["ip"])
@@ -463,22 +474,22 @@ class MainWindow(QMainWindow):
             self.dev_container.addWidget(row_w)
 
     def _render_layout_main(self, *args) -> None:
-        """Rend la carte LAYOUT (écran -> panneaux) du menu principal."""
+        """Rend la carte LAYOUT (n° -> nom écran -> panneaux)."""
         while self.layout_container.count():
             item = self.layout_container.takeAt(0)
             w = item.widget()
             if w is not None:
                 w.deleteLater()
-        layout = LAYOUTS.get(self.cmb_layout_main.currentText(), {})
-        for ecran, panneaux in layout.items():
+        layout = LAYOUTS.get(self.cmb_layout_main.currentText(), [])
+        for ecran in layout:
             row_w = QWidget()
             row = QHBoxLayout(row_w)
             row.setContentsMargins(0, 0, 0, 0)
             row.setSpacing(6)
-            lbl = QLabel(f"{ecran} →")
+            lbl = QLabel(f'{ecran["num"]} → "{ecran["nom"]}"')
             lbl.setObjectName("dev")
             row.addWidget(lbl)
-            for p in panneaux:
+            for p in ecran["panneaux"]:
                 chip = QLabel(f" {p} ")
                 chip.setObjectName("panel")
                 row.addWidget(chip)
@@ -535,17 +546,17 @@ class SettingsWindow(QMainWindow):
         lay_gen.addWidget(self.chk_min)
         row_port = QHBoxLayout()
         row_port.addWidget(QLabel("Port utilisé :"))
-        self.spin_port = QSpinBox()
-        self.spin_port.setRange(1, 65535)
-        self.spin_port.setValue(int(self.ctrl.cfg.get("port", PORT)))
-        self.spin_port.setFixedWidth(90)
+        self.edit_port = QLineEdit()
+        self.edit_port.setValidator(QIntValidator(1, 65535))
+        self.edit_port.setText(str(self.ctrl.cfg.get("port", PORT)))
+        self.edit_port.setFixedWidth(90)
         btn_test = QPushButton("Tester")
         btn_test.setFixedWidth(70)
         btn_test.clicked.connect(self._test_port)
         btn_apply = QPushButton("Appliquer")
         btn_apply.setFixedWidth(80)
         btn_apply.clicked.connect(self._apply_port)
-        row_port.addWidget(self.spin_port)
+        row_port.addWidget(self.edit_port)
         row_port.addWidget(btn_test)
         row_port.addWidget(btn_apply)
         row_port.addStretch(1)
@@ -562,12 +573,6 @@ class SettingsWindow(QMainWindow):
         self.cmb_default_layout.addItems(list(LAYOUTS.keys()))
         row_lay.addWidget(self.cmb_default_layout, 1)
         lay_gen.addLayout(row_lay)
-        row_des = QHBoxLayout()
-        btn_panels = QPushButton("Ouvrir le designer de panneaux")
-        btn_layouts = QPushButton("Ouvrir le designer de layouts")
-        row_des.addWidget(btn_panels)
-        row_des.addWidget(btn_layouts)
-        lay_gen.addLayout(row_des)
         lay.addWidget(grp_gen)
 
         # — Appareils connus : ##, nom, format, taille, orient —
@@ -578,21 +583,16 @@ class SettingsWindow(QMainWindow):
         self._render_known_devices()
         lay.addWidget(grp_dev)
 
-        # — Layout : sélection + écrans -> panneaux —
-        grp_lay = QGroupBox("Layout")
-        lay_lay = QVBoxLayout(grp_lay)
-        row_lay2 = QHBoxLayout()
-        row_lay2.addWidget(QLabel("Layout :"))
-        self.cmb_layout = QComboBox()
-        self.cmb_layout.addItems(list(LAYOUTS.keys()))
-        self.cmb_layout.currentIndexChanged.connect(self._render_layout_settings)
-        row_lay2.addWidget(self.cmb_layout, 1)
-        lay_lay.addLayout(row_lay2)
-        self._layout_container = QVBoxLayout()
-        self._layout_container.setSpacing(4)
-        lay_lay.addLayout(self._layout_container)
-        lay.addWidget(grp_lay)
-        self._render_layout_settings()
+        # — Personnalisation : éditeurs —
+        grp_pers = QGroupBox("Personnalisation")
+        lay_pers = QVBoxLayout(grp_pers)
+        btn_panels = QPushButton("Ouvrir l'éditeur de panneaux")
+        btn_layouts = QPushButton("Ouvrir l'éditeur de layouts")
+        btn_elements = QPushButton("Ouvrir l'éditeur d'éléments")
+        lay_pers.addWidget(btn_panels)
+        lay_pers.addWidget(btn_layouts)
+        lay_pers.addWidget(btn_elements)
+        lay.addWidget(grp_pers)
 
         lay.addStretch(1)
 
@@ -617,7 +617,7 @@ class SettingsWindow(QMainWindow):
             spin_num = QSpinBox()
             spin_num.setRange(0, 99)
             spin_num.setValue(dev["numero"])
-            spin_num.setFixedWidth(48)
+            spin_num.setFixedWidth(64)
             spin_num.setToolTip("Numéro d'écran")
             row.addWidget(spin_num)
             edit_nom = QLineEdit(dev["nom"])
@@ -650,7 +650,11 @@ class SettingsWindow(QMainWindow):
 
     def _test_port(self) -> None:
         """Teste la disponibilité du port choisi."""
-        port = self.spin_port.value()
+        txt = self.edit_port.text().strip()
+        if not txt:
+            self.port_result.setText("Saisissez un port.")
+            return
+        port = int(txt)
         s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         try:
             s.bind(("0.0.0.0", port))
@@ -668,35 +672,17 @@ class SettingsWindow(QMainWindow):
 
     def _apply_port(self) -> None:
         """Sauvegarde le nouveau port (appliqué au prochain lancement)."""
-        port = self.spin_port.value()
+        txt = self.edit_port.text().strip()
+        if not txt:
+            self.port_result.setText("Saisissez un port.")
+            return
+        port = int(txt)
         self.ctrl.cfg["port"] = port
         save_config(self.ctrl.cfg)
         self.port_result.setText(
             f"Port {port} sauvegardé — relancez l'app pour l'appliquer."
         )
 
-    def _render_layout_settings(self, *args) -> None:
-        """Rend la carte LAYOUT (écran -> panneaux) des paramètres."""
-        while self._layout_container.count():
-            item = self._layout_container.takeAt(0)
-            w = item.widget()
-            if w is not None:
-                w.deleteLater()
-        layout = LAYOUTS.get(self.cmb_layout.currentText(), {})
-        for ecran, panneaux in layout.items():
-            row_w = QWidget()
-            row = QHBoxLayout(row_w)
-            row.setContentsMargins(0, 0, 0, 0)
-            row.setSpacing(6)
-            lbl = QLabel(f"{ecran} →")
-            lbl.setObjectName("dev")
-            row.addWidget(lbl)
-            for p in panneaux:
-                chip = QLabel(f" {p} ")
-                chip.setObjectName("panel")
-                row.addWidget(chip)
-            row.addStretch(1)
-            self._layout_container.addWidget(row_w)
 
 
 # --------------------------------------------------------------------------- #
