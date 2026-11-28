@@ -23,8 +23,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import qrcode
-from PySide6.QtCore import QCoreApplication, Qt, QTimer
-from PySide6.QtGui import QIcon, QImage, QPixmap, QIntValidator
+from PySide6.QtCore import QCoreApplication, QEvent, Qt, QTimer, QUrl
+from PySide6.QtGui import QDesktopServices, QIcon, QImage, QPixmap, QIntValidator
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import (
     QApplication,
@@ -43,26 +43,110 @@ from PySide6.QtWidgets import (
     QSystemTrayIcon,
     QVBoxLayout,
     QWidget,
+    QDialog,
+    QInputDialog,
+    QProgressBar,
+    QScrollArea,
+    QSlider,
 )
 
 APP_NAME = "StarCommand"
 SUBTITLE = "mock-up · étape 2 — menu principal"
-VERSION = "A.0.2"
+VERSION = "A.0.3"
 PORT = 8090
 SINGLE_MUTEX = "StarCommand_SingleInstance_Mutex"
 SINGLE_SERVER = "StarCommand_instance"
 DEVICE_TTL = 15  # secondes avant de considérer un appareil déconnecté
 # Mock data : layouts (écran -> liste de panneaux)
+# --------------------------------------------------------------------------- #
+# Modèle de données (mock) : layout -> écrans -> panneaux -> éléments -> fonctions
+# --------------------------------------------------------------------------- #
+# Types d'éléments + fonctions disponibles (mock)
+ELEMENT_TYPES = ["Bouton", "Jauge", "Label", "Slider", "Image", "Texte"]
+FUNCTIONS = ["", "afficher_valeur", "demarrer_moteur", "augmenter_shield",
+             "ouvrir_porte", "regler_sensibilite"]
+
+# Panneaux disponibles (mock) — un panneau = une liste d'éléments
+PANELS = {
+    "MFD puissance": {"elements": [
+        {"type": "Jauge", "nom": "Niveau puissance", "fonction": "afficher_valeur", "props": {}},
+        {"type": "Bouton", "nom": "Réacteurs", "fonction": "demarrer_moteur", "props": {}},
+    ]},
+    "MFD Shield": {"elements": [
+        {"type": "Jauge", "nom": "Niveau bouclier", "fonction": "afficher_valeur", "props": {}},
+        {"type": "Bouton", "nom": "Renfort", "fonction": "augmenter_shield", "props": {}},
+    ]},
+    "MFD Configuration": {"elements": [
+        {"type": "Label", "nom": "Configuration", "fonction": "", "props": {}},
+        {"type": "Slider", "nom": "Sensibilité", "fonction": "regler_sensibilite", "props": {}},
+    ]},
+    "Contrôle caméra": {"elements": [
+        {"type": "Bouton", "nom": "Cam TPS", "fonction": "ouvrir_porte", "props": {}},
+    ]},
+    "État santé et mission": {"elements": [
+        {"type": "Label", "nom": "Santé", "fonction": "afficher_valeur", "props": {}},
+    ]},
+}
+
+
+# Bibliothèque d'éléments réutilisables (mock) — un élément = type + props + fonction
+ELEMENTS = {
+    "Jauge puissance": {"type": "Jauge", "fonction": "afficher_valeur", "props": {"min": 0, "max": 100}},
+    "Bouton réacteur": {"type": "Bouton", "fonction": "demarrer_moteur", "props": {}},
+    "Bouton bouclier": {"type": "Bouton", "fonction": "augmenter_shield", "props": {}},
+    "Label config": {"type": "Label", "fonction": "", "props": {}},
+    "Slider sensibilité": {"type": "Slider", "fonction": "regler_sensibilite", "props": {}},
+}
+
+
+def _bande(position="haut", fleches="extrémités", onglets_nom=True, couleur="#35e0c8") -> dict:
+    return {"position": position, "fleches": fleches,
+            "onglets_nom": onglets_nom, "couleur": couleur}
+
+
+def _rect(x, y, pouce, ratio, orientation, num_ecran, nom) -> dict:
+    return {"x": x, "y": y, "pouce": pouce, "ratio": ratio,
+            "orientation": orientation, "num_ecran": num_ecran, "nom": nom}
+
+
+# Layouts : nom -> {"ecrans": [...], "rectangles": [...]}
 LAYOUTS = {
-    "Cockpit": [
-        {"num": 1, "nom": "MFD principal", "panneaux": ["MFD puissance", "MFD Shield", "MFD Configuration"]},
-        {"num": 2, "nom": "MFD secondaire", "panneaux": ["MFD puissance", "MFD Shield", "MFD Configuration"]},
-    ],
-    "Cockpit 3 écrans": [
-        {"num": 1, "nom": "MFD principal", "panneaux": ["MFD puissance"]},
-        {"num": 2, "nom": "MFD secondaire", "panneaux": ["MFD Shield"]},
-        {"num": 3, "nom": "TPS", "panneaux": ["Contrôle caméra", "État santé et mission"]},
-    ],
+    "Cockpit": {
+        "ecrans": [
+            {"num": 1, "nom": "MFD principal", "bande": _bande(),
+             "panneaux": ["MFD puissance", "MFD Shield", "MFD Configuration"]},
+            {"num": 2, "nom": "MFD secondaire", "bande": _bande(),
+             "panneaux": ["MFD puissance", "MFD Shield", "MFD Configuration"]},
+        ],
+        "rectangles": [
+            _rect(20, 20, 27, "16:9", "paysage", 1, "Écran PC"),
+            _rect(440, 20, 11, "4:3", "portrait", 2, "Tablette"),
+        ],
+    },
+    "Cockpit 3 écrans": {
+        "ecrans": [
+            {"num": 1, "nom": "MFD principal", "bande": _bande(),
+             "panneaux": ["MFD puissance"]},
+            {"num": 2, "nom": "MFD secondaire", "bande": _bande(),
+             "panneaux": ["MFD Shield"]},
+            {"num": 3, "nom": "TPS", "bande": _bande(),
+             "panneaux": ["Contrôle caméra", "État santé et mission"]},
+        ],
+        "rectangles": [
+            _rect(20, 20, 27, "16:9", "paysage", 1, "Écran PC"),
+            _rect(440, 20, 11, "4:3", "portrait", 2, "Tablette"),
+            _rect(20, 340, 6.1, "9:20", "portrait", 3, "Téléphone"),
+        ],
+    },
+    "Minimal": {
+        "ecrans": [
+            {"num": 1, "nom": "Principal", "bande": _bande(),
+             "panneaux": ["MFD puissance"]},
+        ],
+        "rectangles": [
+            _rect(20, 20, 27, "16:9", "paysage", 1, "Écran PC"),
+        ],
+    },
 }
 
 # Mock data : appareils connus (partagés menu principal + paramètres)
@@ -305,6 +389,13 @@ QFrame#designerLeft { background: #0d131a; border-right: 1px solid #1f2a35; }
 QFrame#designerRight { background: #0b0f14; }
 QWidget#previewSurface { background: #080b0f; border: 1px solid #1f2a35; border-radius: 8px; }
 QFrame#screenRect { background: #0e1a22; border: 2px solid #35e0c8; border-radius: 6px; }
+QFrame#designerTop { background: #0d131a; border-bottom: 1px solid #1f2a35; }
+QWidget#band { background: #0a141a; border-radius: 4px; }
+QPushButton#tab { background: #14222b; border: 1px solid #1f3a4a; color: #7fd6c4; border-radius: 4px; padding: 2px 6px; font-size: 11px; }
+QPushButton#tab:hover { border-color: #35e0c8; color: #35e0c8; }
+QPushButton#arrow { background: #14222b; border: 1px solid #1f3a4a; color: #7fd6c4; border-radius: 4px; }
+QLabel#panelView { color: #cfe8e2; font-size: 12px; }
+QWidget#elem { background: #111820; border: 1px solid #1f3a4a; border-radius: 6px; }
 """
 
 
@@ -484,7 +575,7 @@ class MainWindow(QMainWindow):
             w = item.widget()
             if w is not None:
                 w.deleteLater()
-        layout = LAYOUTS.get(self.cmb_layout_main.currentText(), [])
+        layout = LAYOUTS.get(self.cmb_layout_main.currentText(), {}).get("ecrans", [])
         for ecran in layout:
             row_w = QWidget()
             row = QHBoxLayout(row_w)
@@ -591,9 +682,11 @@ class SettingsWindow(QMainWindow):
         grp_pers = QGroupBox("Personnalisation")
         lay_pers = QVBoxLayout(grp_pers)
         btn_panels = QPushButton("Ouvrir l'éditeur de panneaux")
+        btn_panels.clicked.connect(self.ctrl.open_panel_designer)
         btn_layouts = QPushButton("Ouvrir l'éditeur de layouts")
         btn_layouts.clicked.connect(self.ctrl.open_layout_designer)
         btn_elements = QPushButton("Ouvrir l'éditeur d'éléments")
+        btn_elements.clicked.connect(self.ctrl.open_element_designer)
         lay_pers.addWidget(btn_panels)
         lay_pers.addWidget(btn_layouts)
         lay_pers.addWidget(btn_elements)
@@ -694,43 +787,113 @@ class SettingsWindow(QMainWindow):
 # Designer de layout (point 4A)
 # --------------------------------------------------------------------------- #
 class ScreenRect(QFrame):
-    """Rectangle d'écran dans la preview (déplaçable à la souris)."""
+    """Rectangle d'écran dans la preview : déplaçable + navigation fonctionnelle."""
 
-    def __init__(self, screen: dict, parent=None):
+    def __init__(self, rect: dict, ecran: dict, parent=None):
         super().__init__(parent)
-        self.screen = screen
+        self.rect = rect
+        self.ecran = ecran
         self.setObjectName("screenRect")
         self._drag = None
-        w, h = 220, 130
-        fmt = screen.get("format", "16:9")
-        try:
-            fw, fh = (int(x) for x in fmt.split(":"))
-            if fh > 0:
-                h = max(70, min(300, int(w * fh / fw)))
-        except Exception:
-            pass
-        self.setFixedSize(w, h)
+        self._cur_panel = 0
+        self._compute_size()
         self._build_content()
+
+    def _compute_size(self):
+        pouce = float(self.rect.get("pouce", 27) or 27)
+        ratio = self.rect.get("ratio", "16:9")
+        try:
+            rw, rh = (float(x) for x in ratio.split(":"))
+        except Exception:
+            rw, rh = 16.0, 9.0
+        scale = 3.4
+        w = pouce * scale
+        h = w * (rh / rw) if rw else w
+        if self.rect.get("orientation") == "portrait":
+            w, h = h, w
+        self.setFixedSize(max(96, min(430, int(w))), max(64, min(320, int(h))))
 
     def _build_content(self):
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(8, 8, 8, 8)
-        lay.setSpacing(4)
-        nom = QLabel(self.screen.get("nom", "?"))
-        nom.setStyleSheet("color: #eafcff; font-weight: 700; font-size: 13px;")
-        lay.addWidget(nom)
-        band = QHBoxLayout()
-        band.setSpacing(3)
-        for p in self.screen.get("panneaux", []):
-            tab = QLabel(f" {p} ")
-            tab.setStyleSheet(
-                "color: #7fd6c4; background: #14222b; border-radius: 4px; "
-                "padding: 1px 4px; font-size: 11px;"
-            )
-            band.addWidget(tab)
-        band.addStretch(1)
-        lay.addLayout(band)
-        lay.addStretch(1)
+        lay.setContentsMargins(6, 6, 6, 6)
+        lay.setSpacing(3)
+        self.band = self._build_band()
+        self.panel_view = QLabel()
+        self.panel_view.setObjectName("panelView")
+        self.panel_view.setAlignment(Qt.AlignTop | Qt.AlignLeft)
+        self._update_panel_view()
+        pos = self.ecran.get("bande", {}).get("position", "haut")
+        if pos == "haut":
+            lay.addWidget(self.band)
+            lay.addWidget(self.panel_view, 1)
+        elif pos == "bas":
+            lay.addWidget(self.panel_view, 1)
+            lay.addWidget(self.band)
+        else:
+            h = QHBoxLayout()
+            h.setSpacing(3)
+            if pos == "gauche":
+                h.addWidget(self.band)
+                h.addWidget(self.panel_view, 1)
+            else:
+                h.addWidget(self.panel_view, 1)
+                h.addWidget(self.band)
+            lay.addLayout(h, 1)
+
+    def _build_band(self) -> QWidget:
+        pos = self.ecran.get("bande", {}).get("position", "haut")
+        vertical = pos in ("gauche", "droite")
+        w = QWidget()
+        w.setObjectName("band")
+        h = QVBoxLayout(w) if vertical else QHBoxLayout(w)
+        h.setContentsMargins(2, 2, 2, 2)
+        h.setSpacing(2)
+        fleches = self.ecran.get("bande", {}).get("fleches", "extrémités")
+        onglets_nom = self.ecran.get("bande", {}).get("onglets_nom", True)
+        panneaux = self.ecran.get("panneaux", [])
+        self._tabs = []
+        if fleches in ("extrémités", "début"):
+            h.addWidget(self._arrow("▲" if vertical else "◀"))
+        for i, p in enumerate(panneaux):
+            tab = QPushButton(p if onglets_nom else "▪")
+            tab.setObjectName("tab")
+            tab.setFixedHeight(22)
+            tab.clicked.connect(lambda _=False, i=i: self._go_panel(i))
+            h.addWidget(tab)
+            self._tabs.append(tab)
+        if fleches in ("extrémités", "fin"):
+            h.addWidget(self._arrow("▼" if vertical else "▶"))
+        h.addStretch(1)
+        return w
+
+    def _arrow(self, txt: str) -> QPushButton:
+        b = QPushButton(txt)
+        b.setObjectName("arrow")
+        b.setFixedSize(22, 22)
+        if txt in ("◀", "▲"):
+            b.clicked.connect(lambda _=False: self._go_panel(self._cur_panel - 1))
+        else:
+            b.clicked.connect(lambda _=False: self._go_panel(self._cur_panel + 1))
+        return b
+
+    def _go_panel(self, i: int):
+        n = len(self.ecran.get("panneaux", []))
+        if n == 0:
+            return
+        self._cur_panel = max(0, min(n - 1, i))
+        self._update_panel_view()
+
+    def _update_panel_view(self):
+        panneaux = self.ecran.get("panneaux", [])
+        if not panneaux:
+            self.panel_view.setText("(aucun panneau)")
+            return
+        p = panneaux[self._cur_panel]
+        els = PANELS.get(p, {}).get("elements", [])
+        lignes = [f"▸ {p}"]
+        for e in els[:4]:
+            lignes.append(f"   · {e.get('type', '?')} : {e.get('nom', '?')}")
+        self.panel_view.setText("\n".join(lignes))
 
     def mousePressEvent(self, event):
         if event.button() == Qt.LeftButton:
@@ -747,6 +910,7 @@ class ScreenRect(QFrame):
             x = max(0, min(self.x() + delta.x(), parent.width() - self.width()))
             y = max(0, min(self.y() + delta.y(), parent.height() - self.height()))
             self.move(x, y)
+            self.rect["x"], self.rect["y"] = x, y
         event.accept()
 
     def mouseReleaseEvent(self, event):
@@ -754,275 +918,1077 @@ class ScreenRect(QFrame):
 
 
 class LayoutDesignerWindow(QMainWindow):
-    """Designer de layout (point 4A) : créer / modifier / supprimer des layouts."""
+    """Designer de layout (point 4A) : layouts, écrans, panneaux, preview 2D."""
 
     def __init__(self, controller: "Controller"):
         super().__init__()
         self.ctrl = controller
         self.setWindowTitle(f"{APP_NAME} — Designer de layout")
         self.setWindowIcon(QIcon(str(assets_dir() / "icon_window.png")))
-        self.resize(1100, 720)
-        self.setMinimumSize(900, 600)
+        self.resize(1200, 760)
+        self.setMinimumSize(980, 620)
         self._layout_name = list(LAYOUTS.keys())[0]
-        self._selected = 0
+        self._sel_screen = 0
+        self._sel_rect = None
+        self._mode = "place"
         self._build_ui()
 
-    def _screens(self) -> list:
-        return LAYOUTS.get(self._layout_name, [])
+    # --- données ---
+    def _layout(self) -> dict:
+        return LAYOUTS.get(self._layout_name, {"ecrans": [], "rectangles": []})
 
-    def _build_ui(self) -> None:
+    def _screens(self) -> list:
+        return self._layout().get("ecrans", [])
+
+    def _rects(self) -> list:
+        return self._layout().get("rectangles", [])
+
+    # --- UI ---
+    def _build_ui(self):
         root = QWidget()
         root.setObjectName("root")
         self.setCentralWidget(root)
-        main_lay = QHBoxLayout(root)
-        main_lay.setContentsMargins(0, 0, 0, 0)
-        main_lay.setSpacing(0)
+        outer = QVBoxLayout(root)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
 
-        # --- gauche : LAYOUT (liste écrans/panneaux) + ECRAN (settings) ---
+        # bandeau haut : sélection layout + 4 boutons + dossier
+        top = QFrame()
+        top.setObjectName("designerTop")
+        tl = QHBoxLayout(top)
+        tl.setContentsMargins(12, 8, 12, 8)
+        tl.setSpacing(8)
+        tl.addWidget(QLabel("Layout :"))
+        self.cmb_layout = QComboBox()
+        self.cmb_layout.addItems(list(LAYOUTS.keys()))
+        self.cmb_layout.currentTextChanged.connect(self._on_layout_changed)
+        tl.addWidget(self.cmb_layout, 1)
+        self.btn_delete = QPushButton("Supprimer")
+        self.btn_delete.clicked.connect(self._delete_layout)
+        tl.addWidget(self.btn_delete)
+        self.btn_dup = QPushButton("Dupliquer")
+        self.btn_dup.clicked.connect(self._duplicate_layout)
+        tl.addWidget(self.btn_dup)
+        self.btn_save = QPushButton("Enregistrer")
+        self.btn_save.clicked.connect(self._save)
+        tl.addWidget(self.btn_save)
+        self.btn_saveas = QPushButton("Enregistrer sous")
+        self.btn_saveas.clicked.connect(self._save_as)
+        tl.addWidget(self.btn_saveas)
+        self.btn_folder = QPushButton("📁")
+        self.btn_folder.setToolTip("Ouvrir le dossier des layouts")
+        self.btn_folder.clicked.connect(self._open_folder)
+        tl.addWidget(self.btn_folder)
+        outer.addWidget(top)
+
+        # corps : gauche (liste + settings) | droite (preview)
+        body = QWidget()
+        bl = QHBoxLayout(body)
+        bl.setContentsMargins(0, 0, 0, 0)
+        bl.setSpacing(0)
+
         left = QFrame()
         left.setObjectName("designerLeft")
-        left_lay = QVBoxLayout(left)
-        left_lay.setContentsMargins(12, 12, 12, 12)
-        left_lay.setSpacing(10)
-
-        title = QLabel("LAYOUT DESIGNER")
-        title.setObjectName("title")
-        left_lay.addWidget(title)
-
-        row_name = QHBoxLayout()
-        row_name.addWidget(QLabel("Layout :"))
-        self.edit_layout_name = QLineEdit(self._layout_name)
-        self.edit_layout_name.editingFinished.connect(self._on_layout_name)
-        row_name.addWidget(self.edit_layout_name, 1)
-        left_lay.addLayout(row_name)
-
+        ll = QVBoxLayout(left)
+        ll.setContentsMargins(12, 12, 12, 12)
+        ll.setSpacing(10)
+        t = QLabel("ÉCRANS / PANNEAUX")
+        t.setObjectName("cardTitle")
+        ll.addWidget(t)
         self.screens_container = QVBoxLayout()
-        self.screens_container.setSpacing(8)
-        left_lay.addLayout(self.screens_container)
+        self.screens_container.setSpacing(6)
+        ll.addLayout(self.screens_container, 1)
+        btn_add_screen = QPushButton("+ Ajouter un écran")
+        btn_add_screen.clicked.connect(self._add_screen)
+        ll.addWidget(btn_add_screen)
+        btn_add_rect = QPushButton("+ Ajouter un rectangle (preview)")
+        btn_add_rect.clicked.connect(self._add_rect)
+        ll.addWidget(btn_add_rect)
+        self.settings_box = QGroupBox("Réglages")
+        self.settings_lay = QVBoxLayout(self.settings_box)
+        ll.addWidget(self.settings_box)
+        bl.addWidget(left, 1)
 
-        btn_add = QPushButton("+ Ajouter un écran")
-        btn_add.clicked.connect(self._add_screen)
-        left_lay.addWidget(btn_add)
-
-        grp = QGroupBox("Écran sélectionné")
-        gl = QVBoxLayout(grp)
-        r1 = QHBoxLayout()
-        r1.addWidget(QLabel("Bande :"))
-        self.cmb_band = QComboBox()
-        self.cmb_band.addItems(["haut", "bas", "gauche", "droite"])
-        self.cmb_band.currentTextChanged.connect(self._on_band)
-        r1.addWidget(self.cmb_band, 1)
-        gl.addLayout(r1)
-        r2 = QHBoxLayout()
-        r2.addWidget(QLabel("Flèches :"))
-        self.cmb_arrow = QComboBox()
-        self.cmb_arrow.addItems(["extrémités", "début", "fin"])
-        self.cmb_arrow.currentTextChanged.connect(self._on_arrow)
-        r2.addWidget(self.cmb_arrow, 1)
-        gl.addLayout(r2)
-        self.chk_tabs = QCheckBox("Afficher les noms des onglets")
-        self.chk_tabs.setChecked(True)
-        self.chk_tabs.toggled.connect(self._on_tabs)
-        gl.addWidget(self.chk_tabs)
-        r3 = QHBoxLayout()
-        r3.addWidget(QLabel("Couleur onglets :"))
-        self.btn_color = QPushButton("…")
-        self.btn_color.setFixedWidth(40)
-        self.btn_color.clicked.connect(self._pick_color)
-        r3.addWidget(self.btn_color)
-        r3.addStretch(1)
-        gl.addLayout(r3)
-        r4 = QHBoxLayout()
-        r4.addWidget(QLabel("Nom de l'écran :"))
-        self.edit_snom = QLineEdit()
-        self.edit_snom.editingFinished.connect(self._on_snom)
-        r4.addWidget(self.edit_snom, 1)
-        gl.addLayout(r4)
-        left_lay.addWidget(grp)
-        left_lay.addStretch(1)
-        main_lay.addWidget(left, 1)
-
-        # --- droite : PREVIEW ---
         right = QFrame()
         right.setObjectName("designerRight")
         rl = QVBoxLayout(right)
         rl.setContentsMargins(12, 12, 12, 12)
-        rl.setSpacing(10)
+        rl.setSpacing(8)
+        row = QHBoxLayout()
         pt = QLabel("PREVIEW")
         pt.setObjectName("cardTitle")
-        rl.addWidget(pt)
+        row.addWidget(pt)
+        row.addStretch(1)
+        self.btn_mode = QPushButton("Mode : placé")
+        self.btn_mode.setCheckable(True)
+        self.btn_mode.toggled.connect(self._on_mode)
+        row.addWidget(self.btn_mode)
+        rl.addLayout(row)
         self.preview = QWidget()
         self.preview.setObjectName("previewSurface")
         rl.addWidget(self.preview, 1)
-        main_lay.addWidget(right, 2)
+        bl.addWidget(right, 2)
 
+        outer.addWidget(body, 1)
         self._render_screens()
         self._render_preview()
 
-    # --- rendu ---
+    # --- rendu : liste écrans/panneaux (gauche) ---
     def _render_screens(self):
         while self.screens_container.count():
-            item = self.screens_container.takeAt(0)
-            w = item.widget()
+            it = self.screens_container.takeAt(0)
+            w = it.widget()
             if w is not None:
                 w.deleteLater()
-        for i, scr in enumerate(self._screens()):
-            card = QFrame()
-            card.setObjectName("card")
-            cl = QVBoxLayout(card)
-            cl.setContentsMargins(8, 8, 8, 8)
-            cl.setSpacing(4)
+        for i, ecran in enumerate(self._screens()):
             row = QHBoxLayout()
-            lbl = QLabel(f'Écran {scr["num"]}')
-            lbl.setStyleSheet("font-weight: 700; color: #35e0c8;")
-            row.addWidget(lbl)
-            row.addStretch(1)
+            row.setSpacing(4)
+            lbl = QLabel(f'#{ecran["num"]}  {ecran["nom"]}')
+            lbl.setStyleSheet("font-weight: 700; color: #eafcff;")
+            row.addWidget(lbl, 1)
             b_add = QPushButton("+")
-            b_add.setFixedWidth(28)
-            b_add.setToolTip("Ajouter un panneau")
-            b_add.clicked.connect(lambda _=False, idx=i: self._add_panel(idx))
+            b_add.setFixedSize(24, 24)
+            b_add.setToolTip("Ajouter un panneau (choisir parmi les existants)")
+            b_add.clicked.connect(lambda _=False, i=i: self._add_panel(i))
             row.addWidget(b_add)
+            b_dup = QPushButton("⧉")
+            b_dup.setFixedSize(24, 24)
+            b_dup.setToolTip("Dupliquer l'écran")
+            b_dup.clicked.connect(lambda _=False, i=i: self._dup_screen(i))
+            row.addWidget(b_dup)
             b_del = QPushButton("✕")
-            b_del.setFixedWidth(28)
+            b_del.setFixedSize(24, 24)
             b_del.setToolTip("Supprimer l'écran")
-            b_del.clicked.connect(lambda _=False, idx=i: self._del_screen(idx))
+            b_del.clicked.connect(lambda _=False, i=i: self._del_screen(i))
             row.addWidget(b_del)
-            cl.addLayout(row)
-            for j, p in enumerate(scr.get("panneaux", [])):
+            w = QWidget()
+            w.setLayout(row)
+            if i == self._sel_screen and self._sel_rect is None:
+                w.setStyleSheet("background: #12202a; border-radius: 4px;")
+            self.screens_container.addWidget(w)
+            for j, p in enumerate(ecran.get("panneaux", [])):
                 prow = QHBoxLayout()
-                plbl = QLabel(f"  {j + 1}. {p}")
+                prow.setSpacing(4)
+                plbl = QLabel(f"   · {p}")
                 plbl.setObjectName("dev")
                 prow.addWidget(plbl, 1)
-                b_up = QPushButton("↑")
-                b_up.setFixedWidth(24)
-                b_up.clicked.connect(lambda _=False, si=i, pj=j: self._move_panel(si, pj, -1))
-                prow.addWidget(b_up)
-                b_dn = QPushButton("↓")
-                b_dn.setFixedWidth(24)
-                b_dn.clicked.connect(lambda _=False, si=i, pj=j: self._move_panel(si, pj, 1))
-                prow.addWidget(b_dn)
-                b_dp = QPushButton("✕")
-                b_dp.setFixedWidth(24)
-                b_dp.clicked.connect(lambda _=False, si=i, pj=j: self._del_panel(si, pj))
-                prow.addWidget(b_dp)
-                cl.addLayout(prow)
-            self.screens_container.addWidget(card)
-        self._sync_selected()
+                pb_up = QPushButton("↑")
+                pb_up.setFixedSize(22, 22)
+                pb_up.clicked.connect(lambda _=False, i=i, j=j: self._move_panel(i, j, j - 1))
+                prow.addWidget(pb_up)
+                pb_dn = QPushButton("↓")
+                pb_dn.setFixedSize(22, 22)
+                pb_dn.clicked.connect(lambda _=False, i=i, j=j: self._move_panel(i, j, j + 1))
+                prow.addWidget(pb_dn)
+                pb_del = QPushButton("✕")
+                pb_del.setFixedSize(22, 22)
+                pb_del.clicked.connect(lambda _=False, i=i, j=j: self._del_panel(i, j))
+                prow.addWidget(pb_del)
+                pw = QWidget()
+                pw.setLayout(prow)
+                self.screens_container.addWidget(pw)
+        if not self._screens():
+            self.screens_container.addWidget(QLabel("(aucun écran — ajoutez-en un)"))
+        self._render_settings()
 
-    def _sync_selected(self):
-        screens = self._screens()
-        if not screens:
+    # --- rendu : réglages (gauche basse) ---
+    def _render_settings(self):
+        while self.settings_lay.count():
+            it = self.settings_lay.takeAt(0)
+            w = it.widget()
+            if w is not None:
+                w.deleteLater()
+        if self._sel_rect is not None:
+            self.settings_box.setTitle("Rectangle sélectionné")
+            self._render_rect_settings()
+        else:
+            self.settings_box.setTitle("Écran sélectionné")
+            self._render_screen_settings()
+
+    def _render_screen_settings(self):
+        ecrans = self._screens()
+        if not ecrans:
+            self.settings_lay.addWidget(QLabel("(aucun écran)"))
             return
-        self._selected = min(self._selected, len(screens) - 1)
-        scr = screens[self._selected]
-        self.cmb_band.blockSignals(True)
-        self.cmb_arrow.blockSignals(True)
-        self.chk_tabs.blockSignals(True)
-        self.cmb_band.setCurrentText(scr.get("bande", "haut"))
-        self.cmb_arrow.setCurrentText(scr.get("fleches", "extrémités"))
-        self.chk_tabs.setChecked(scr.get("onglets", True))
-        self.edit_snom.setText(scr.get("nom", ""))
-        self.cmb_band.blockSignals(False)
-        self.cmb_arrow.blockSignals(False)
-        self.chk_tabs.blockSignals(False)
+        i = min(self._sel_screen, len(ecrans) - 1)
+        ecran = ecrans[i]
+        bande = ecran.get("bande", {})
+        r1 = QHBoxLayout()
+        r1.addWidget(QLabel("Bande :"))
+        self.cmb_band = QComboBox()
+        self.cmb_band.addItems(["haut", "bas", "gauche", "droite"])
+        self.cmb_band.setCurrentText(bande.get("position", "haut"))
+        self.cmb_band.currentTextChanged.connect(lambda t: self._set_band(i, "position", t))
+        r1.addWidget(self.cmb_band, 1)
+        self.settings_lay.addLayout(r1)
+        r2 = QHBoxLayout()
+        r2.addWidget(QLabel("Flèches :"))
+        self.cmb_arrow = QComboBox()
+        self.cmb_arrow.addItems(["extrémités", "début", "fin"])
+        self.cmb_arrow.setCurrentText(bande.get("fleches", "extrémités"))
+        self.cmb_arrow.currentTextChanged.connect(lambda t: self._set_band(i, "fleches", t))
+        r2.addWidget(self.cmb_arrow, 1)
+        self.settings_lay.addLayout(r2)
+        self.chk_tabs = QCheckBox("Afficher les noms des onglets")
+        self.chk_tabs.setChecked(bande.get("onglets_nom", True))
+        self.chk_tabs.toggled.connect(lambda c: self._set_band(i, "onglets_nom", c))
+        self.settings_lay.addWidget(self.chk_tabs)
+        r3 = QHBoxLayout()
+        r3.addWidget(QLabel("Couleur onglets :"))
+        self.btn_color = QPushButton("…")
+        self.btn_color.setFixedWidth(40)
+        self.btn_color.setStyleSheet(f"background: {bande.get('couleur', '#35e0c8')};")
+        self.btn_color.clicked.connect(lambda: self._pick_color(i))
+        r3.addWidget(self.btn_color)
+        self.btn_color_all = QPushButton("Tous")
+        self.btn_color_all.setToolTip("Appliquer cette couleur à tous les onglets")
+        self.btn_color_all.clicked.connect(lambda: self._pick_color(i))
+        r3.addWidget(self.btn_color_all)
+        r3.addStretch(1)
+        self.settings_lay.addLayout(r3)
+        r4 = QHBoxLayout()
+        r4.addWidget(QLabel("Nom de l'écran :"))
+        self.edit_snom = QLineEdit(ecran.get("nom", ""))
+        self.edit_snom.editingFinished.connect(lambda: self._set_snom(i))
+        r4.addWidget(self.edit_snom, 1)
+        self.settings_lay.addLayout(r4)
+
+    def _render_rect_settings(self):
+        rects = self._rects()
+        if self._sel_rect is None or not (0 <= self._sel_rect < len(rects)):
+            self.settings_lay.addWidget(QLabel("(aucun rectangle)"))
+            return
+        r = rects[self._sel_rect]
+        r1 = QHBoxLayout()
+        r1.addWidget(QLabel("Taille (pouce) :"))
+        self.edit_pouce = QLineEdit(str(r.get("pouce", 27)))
+        self.edit_pouce.setFixedWidth(60)
+        self.edit_pouce.editingFinished.connect(
+            lambda: self._set_rect(self._sel_rect, "pouce", self.edit_pouce.text()))
+        r1.addWidget(self.edit_pouce)
+        r1.addWidget(QLabel("Ratio :"))
+        self.cmb_ratio = QComboBox()
+        self.cmb_ratio.addItems(["16:9", "4:3", "21:9", "9:16", "1:1"])
+        self.cmb_ratio.setEditable(True)
+        self.cmb_ratio.setCurrentText(r.get("ratio", "16:9"))
+        self.cmb_ratio.currentTextChanged.connect(
+            lambda t: self._set_rect(self._sel_rect, "ratio", t))
+        r1.addWidget(self.cmb_ratio)
+        self.settings_lay.addLayout(r1)
+        r2 = QHBoxLayout()
+        r2.addWidget(QLabel("Orientation :"))
+        self.cmb_ori = QComboBox()
+        self.cmb_ori.addItems(["paysage", "portrait"])
+        self.cmb_ori.setCurrentText(r.get("orientation", "paysage"))
+        self.cmb_ori.currentTextChanged.connect(
+            lambda t: self._set_rect(self._sel_rect, "orientation", t))
+        r2.addWidget(self.cmb_ori, 1)
+        self.settings_lay.addLayout(r2)
+        r3 = QHBoxLayout()
+        r3.addWidget(QLabel("N° écran layout :"))
+        self.edit_num = QLineEdit(str(r.get("num_ecran", 1)))
+        self.edit_num.setFixedWidth(60)
+        self.edit_num.editingFinished.connect(
+            lambda: self._set_rect(self._sel_rect, "num_ecran", self.edit_num.text()))
+        r3.addWidget(self.edit_num)
+        self.btn_dup_rect = QPushButton("⧉ Dupliquer")
+        self.btn_dup_rect.clicked.connect(lambda: self._dup_rect(self._sel_rect))
+        r3.addWidget(self.btn_dup_rect)
+        r3.addStretch(1)
+        self.settings_lay.addLayout(r3)
+        r4 = QHBoxLayout()
+        r4.addWidget(QLabel("Nom :"))
+        self.edit_rnom = QLineEdit(r.get("nom", ""))
+        self.edit_rnom.editingFinished.connect(
+            lambda: self._set_rect(self._sel_rect, "nom", self.edit_rnom.text()))
+        r4.addWidget(self.edit_rnom, 1)
+        self.settings_lay.addLayout(r4)
+
+    # --- rendu : preview (droite) ---
+    def _make_rect(self, i, r, ecrans, x, y) -> ScreenRect:
+        num = r.get("num_ecran", 1)
+        ecran = next((e for e in ecrans if e.get("num") == num), None)
+        if ecran is None:
+            ecran = {"num": num, "nom": f"Écran {num}", "bande": _bande(), "panneaux": []}
+        sr = ScreenRect(r, ecran, self.preview)
+        sr._index = i
+        sr.installEventFilter(self)
+        sr.move(x, y)
+        return sr
 
     def _render_preview(self):
-        for child in self.preview.findChildren(QFrame):
-            child.setParent(None)
+        for child in self.preview.findChildren(QWidget):
             child.deleteLater()
-        for i, scr in enumerate(self._screens()):
-            r = ScreenRect(scr, self.preview)
-            r.move(20 + (i % 3) * 240, 20 + (i // 3) * 170)
-            r.show()
+        rects = self._rects()
+        ecrans = self._screens()
+        if self._mode == "grille":
+            self._layout_grid(rects, ecrans)
+        else:
+            for i, r in enumerate(rects):
+                self._make_rect(i, r, ecrans, int(r.get("x", 20)), int(r.get("y", 20)))
+        self.preview.update()
 
-    # --- actions ---
-    def _on_layout_name(self):
-        new = self.edit_layout_name.text().strip()
-        if not new:
-            return
-        old = self._layout_name
-        if new != old:
-            if old in LAYOUTS:
-                LAYOUTS[new] = LAYOUTS.pop(old)
-            self._layout_name = new
-        self._render_screens()
-        self._render_preview()
+    def _layout_grid(self, rects, ecrans):
+        x, y, row_h = 10, 10, 0
+        max_w = max(600, self.preview.width() - 20)
+        for i, r in enumerate(rects):
+            sr = self._make_rect(i, r, ecrans, x, y)
+            w, h = sr.width(), sr.height()
+            if x + w > max_w and x > 10:
+                x, y = 10, y + row_h + 10
+                row_h = 0
+            sr.move(x, y)
+            x += w + 10
+            row_h = max(row_h, h)
 
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.MouseButtonPress and getattr(obj, "_index", None) is not None:
+            self._sel_rect = obj._index
+            self._sel_screen = -1
+            self._render_screens()
+            self._render_settings()
+        return super().eventFilter(obj, event)
+
+    # --- actions : écrans ---
     def _add_screen(self):
-        screens = self._screens()
-        num = max([s["num"] for s in screens], default=0) + 1
-        screens.append({"num": num, "nom": f"Écran {num}", "panneaux": [], "format": "16:9"})
+        ecrans = self._screens()
+        num = max([e.get("num", 0) for e in ecrans], default=0) + 1
+        ecrans.append({"num": num, "nom": f"Écran {num}", "bande": _bande(), "panneaux": []})
+        self._sel_screen = len(ecrans) - 1
+        self._sel_rect = None
         self._render_screens()
         self._render_preview()
 
-    def _del_screen(self, idx):
-        screens = self._screens()
-        if 0 <= idx < len(screens):
-            if screens[idx].get("panneaux"):
-                reply = QMessageBox.question(
-                    self, APP_NAME,
-                    "Supprimer cet écran et ses panneaux ?",
-                    QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
-                )
-                if reply != QMessageBox.Yes:
+    def _del_screen(self, i):
+        ecrans = self._screens()
+        if 0 <= i < len(ecrans):
+            if ecrans[i].get("panneaux"):
+                if QMessageBox.question(self, "Supprimer l'écran",
+                                        f"Supprimer l'écran #{ecrans[i]['num']} et ses panneaux ?") != QMessageBox.Yes:
                     return
-            screens.pop(idx)
-            self._selected = min(self._selected, max(0, len(screens) - 1))
+            ecrans.pop(i)
+            self._sel_screen = min(self._sel_screen, max(0, len(ecrans) - 1))
             self._render_screens()
             self._render_preview()
 
-    def _add_panel(self, idx):
-        screens = self._screens()
-        if 0 <= idx < len(screens):
-            screens[idx].setdefault("panneaux", []).append("Nouveau panneau")
+    def _dup_screen(self, i):
+        import copy
+        ecrans = self._screens()
+        if 0 <= i < len(ecrans):
+            src = ecrans[i]
+            num = max([e.get("num", 0) for e in ecrans], default=0) + 1
+            ecrans.append({"num": num, "nom": src.get("nom", "") + " (copie)",
+                           "bande": copy.deepcopy(src.get("bande", _bande())),
+                           "panneaux": list(src.get("panneaux", []))})
             self._render_screens()
             self._render_preview()
 
-    def _del_panel(self, si, pj):
-        screens = self._screens()
-        if 0 <= si < len(screens):
-            panels = screens[si].get("panneaux", [])
-            if 0 <= pj < len(panels):
-                panels.pop(pj)
-                self._render_screens()
-                self._render_preview()
-
-    def _move_panel(self, si, pj, delta):
-        screens = self._screens()
-        if 0 <= si < len(screens):
-            panels = screens[si].get("panneaux", [])
-            nj = pj + delta
-            if 0 <= nj < len(panels):
-                panels[pj], panels[nj] = panels[nj], panels[pj]
-                self._render_screens()
-                self._render_preview()
-
-    def _on_band(self, txt):
-        self._set_screen_field("bande", txt)
-
-    def _on_arrow(self, txt):
-        self._set_screen_field("fleches", txt)
-
-    def _on_tabs(self, checked):
-        self._set_screen_field("onglets", checked)
-
-    def _on_snom(self):
-        self._set_screen_field("nom", self.edit_snom.text())
-
-    def _set_screen_field(self, key, value):
-        screens = self._screens()
-        if screens:
-            screens[self._selected][key] = value
+    def _add_panel(self, i):
+        ecrans = self._screens()
+        if not (0 <= i < len(ecrans)):
+            return
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Ajouter un panneau")
+        dl = QVBoxLayout(dlg)
+        dl.addWidget(QLabel("Choisissez un panneau :"))
+        cmb = QComboBox()
+        cmb.addItems(list(PANELS.keys()))
+        dl.addWidget(cmb)
+        row = QHBoxLayout()
+        b_ok = QPushButton("Ajouter")
+        b_ok.clicked.connect(dlg.accept)
+        row.addWidget(b_ok)
+        b_cancel = QPushButton("Annuler")
+        b_cancel.clicked.connect(dlg.reject)
+        row.addWidget(b_cancel)
+        dl.addLayout(row)
+        dlg.resize(340, 130)
+        if dlg.exec() == QDialog.Accepted:
+            ecrans[i].setdefault("panneaux", []).append(cmb.currentText())
+            self._render_screens()
             self._render_preview()
 
-    def _pick_color(self):
+    def _del_panel(self, i, j):
+        ecrans = self._screens()
+        if 0 <= i < len(ecrans) and 0 <= j < len(ecrans[i].get("panneaux", [])):
+            ecrans[i]["panneaux"].pop(j)
+            self._render_screens()
+            self._render_preview()
+
+    def _move_panel(self, i, j, k):
+        ecrans = self._screens()
+        if 0 <= i < len(ecrans):
+            ps = ecrans[i].get("panneaux", [])
+            if 0 <= j < len(ps) and 0 <= k < len(ps):
+                ps[j], ps[k] = ps[k], ps[j]
+                self._render_screens()
+                self._render_preview()
+
+    # --- actions : rectangles ---
+    def _add_rect(self):
+        rects = self._rects()
+        ecrans = self._screens()
+        num = max([e.get("num", 0) for e in ecrans], default=1)
+        rects.append(_rect(20 + len(rects) * 30, 20 + len(rects) * 30, 27, "16:9",
+                           "paysage", num, f"Écran {num}"))
+        self._sel_rect = len(rects) - 1
+        self._sel_screen = -1
+        self._render_settings()
+        self._render_preview()
+
+    def _dup_rect(self, i):
+        import copy
+        rects = self._rects()
+        if 0 <= i < len(rects):
+            src = rects[i]
+            rects.append(copy.deepcopy(src))
+            rects[-1]["x"] = src.get("x", 20) + 30
+            rects[-1]["y"] = src.get("y", 20) + 30
+            rects[-1]["nom"] = src.get("nom", "") + " (copie)"
+            self._sel_rect = len(rects) - 1
+            self._render_settings()
+            self._render_preview()
+
+    # --- réglages : écrans ---
+    def _set_band(self, i, key, val):
+        ecrans = self._screens()
+        if 0 <= i < len(ecrans):
+            ecrans[i].setdefault("bande", _bande())[key] = val
+            self._render_preview()
+
+    def _set_snom(self, i):
+        ecrans = self._screens()
+        if 0 <= i < len(ecrans):
+            ecrans[i]["nom"] = self.edit_snom.text()
+            self._render_screens()
+            self._render_preview()
+
+    def _pick_color(self, i):
         from PySide6.QtGui import QColor
         from PySide6.QtWidgets import QColorDialog
-        c = QColorDialog.getColor(QColor("#35e0c8"), self)
+        ecrans = self._screens()
+        if not (0 <= i < len(ecrans)):
+            return
+        c = QColorDialog.getColor(QColor(ecrans[i].get("bande", {}).get("couleur", "#35e0c8")), self)
         if c.isValid():
+            ecrans[i].setdefault("bande", _bande())["couleur"] = c.name()
             self.btn_color.setStyleSheet(f"background: {c.name()};")
+            self._render_preview()
+
+    # --- réglages : rectangles ---
+    def _set_rect(self, i, key, val):
+        rects = self._rects()
+        if not (0 <= i < len(rects)):
+            return
+        if key == "pouce":
+            try:
+                rects[i]["pouce"] = float(val)
+            except Exception:
+                return
+        elif key == "num_ecran":
+            try:
+                rects[i]["num_ecran"] = int(val)
+            except Exception:
+                return
+        else:
+            rects[i][key] = val
+        self._render_preview()
+
+    # --- mode placé / grille ---
+    def _on_mode(self, checked):
+        self._mode = "grille" if checked else "place"
+        self.btn_mode.setText("Mode : grille" if checked else "Mode : placé")
+        self._render_preview()
+
+    # --- layout : changer / supprimer / dupliquer / save / save as / dossier ---
+    def _on_layout_changed(self, name):
+        if name in LAYOUTS:
+            self._layout_name = name
+            self._sel_screen = 0
+            self._sel_rect = None
+            self._render_screens()
+            self._render_preview()
+
+    def _delete_layout(self):
+        if QMessageBox.question(self, "Supprimer le layout",
+                                f"Supprimer le layout « {self._layout_name} » ?") == QMessageBox.Yes:
+            if self._layout_name in LAYOUTS:
+                del LAYOUTS[self._layout_name]
+                self._layout_name = list(LAYOUTS.keys())[0] if LAYOUTS else ""
+                self.cmb_layout.blockSignals(True)
+                self.cmb_layout.clear()
+                self.cmb_layout.addItems(list(LAYOUTS.keys()))
+                self.cmb_layout.blockSignals(False)
+                self._render_screens()
+                self._render_preview()
+
+    def _duplicate_layout(self):
+        import copy
+        nom, ok = QInputDialog.getText(self, "Dupliquer le layout",
+                                       "Nom du nouveau layout :",
+                                       text=self._layout_name + " (copie)")
+        if ok and nom and nom not in LAYOUTS:
+            LAYOUTS[nom] = copy.deepcopy(self._layout())
+            self.cmb_layout.blockSignals(True)
+            self.cmb_layout.addItem(nom)
+            self.cmb_layout.setCurrentText(nom)
+            self.cmb_layout.blockSignals(False)
+            self._layout_name = nom
+            self._render_screens()
+            self._render_preview()
+
+    def _save(self):
+        self._persist_layouts()
+        self.ctrl.notify(f"Layout « {self._layout_name} » enregistré.")
+
+    def _save_as(self):
+        import copy
+        nom, ok = QInputDialog.getText(self, "Enregistrer sous", "Nom du layout :",
+                                       text=self._layout_name + " (copie)")
+        if ok and nom:
+            LAYOUTS[nom] = copy.deepcopy(self._layout())
+            if self.cmb_layout.findText(nom) < 0:
+                self.cmb_layout.blockSignals(True)
+                self.cmb_layout.addItem(nom)
+                self.cmb_layout.blockSignals(False)
+            self.cmb_layout.blockSignals(True)
+            self.cmb_layout.setCurrentText(nom)
+            self.cmb_layout.blockSignals(False)
+            self._layout_name = nom
+            self._persist_layouts()
+            self._render_screens()
+            self._render_preview()
+
+    def _persist_layouts(self):
+        try:
+            d = data_dir() / "layouts"
+            d.mkdir(parents=True, exist_ok=True)
+            (d / "layouts.json").write_text(
+                json.dumps(LAYOUTS, indent=2, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
+
+    def _open_folder(self):
+        d = data_dir() / "layouts"
+        d.mkdir(parents=True, exist_ok=True)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(d)))
 
 
+class PanelDesignerWindow(QMainWindow):
+    """Designer de panneaux (point 4B) : un panneau = une liste d'éléments."""
+
+    def __init__(self, controller: "Controller"):
+        super().__init__()
+        self.ctrl = controller
+        self.setWindowTitle(f"{APP_NAME} — Designer de panneaux")
+        self.setWindowIcon(QIcon(str(assets_dir() / "icon_window.png")))
+        self.resize(920, 640)
+        self.setMinimumSize(760, 520)
+        self._panel_name = list(PANELS.keys())[0]
+        self._build_ui()
+
+    def _panel(self) -> dict:
+        return PANELS.get(self._panel_name, {"elements": []})
+
+    def _elements(self) -> list:
+        return self._panel().get("elements", [])
+
+    def _build_ui(self):
+        root = QWidget()
+        root.setObjectName("root")
+        self.setCentralWidget(root)
+        outer = QVBoxLayout(root)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        top = QFrame()
+        top.setObjectName("designerTop")
+        tl = QHBoxLayout(top)
+        tl.setContentsMargins(12, 8, 12, 8)
+        tl.setSpacing(8)
+        tl.addWidget(QLabel("Panneau :"))
+        self.cmb = QComboBox()
+        self.cmb.addItems(list(PANELS.keys()))
+        self.cmb.currentTextChanged.connect(self._on_changed)
+        tl.addWidget(self.cmb, 1)
+        b_del = QPushButton("Supprimer")
+        b_del.clicked.connect(self._delete)
+        tl.addWidget(b_del)
+        b_dup = QPushButton("Dupliquer")
+        b_dup.clicked.connect(self._duplicate)
+        tl.addWidget(b_dup)
+        b_save = QPushButton("Enregistrer")
+        b_save.clicked.connect(self._save)
+        tl.addWidget(b_save)
+        b_saveas = QPushButton("Enregistrer sous")
+        b_saveas.clicked.connect(self._save_as)
+        tl.addWidget(b_saveas)
+        b_folder = QPushButton("📁")
+        b_folder.setToolTip("Ouvrir le dossier des panneaux")
+        b_folder.clicked.connect(self._open_folder)
+        tl.addWidget(b_folder)
+        outer.addWidget(top)
+
+        body = QWidget()
+        bl = QHBoxLayout(body)
+        bl.setContentsMargins(0, 0, 0, 0)
+        bl.setSpacing(0)
+        left = QFrame()
+        left.setObjectName("designerLeft")
+        ll = QVBoxLayout(left)
+        ll.setContentsMargins(12, 12, 12, 12)
+        t = QLabel("ÉLÉMENTS")
+        t.setObjectName("cardTitle")
+        ll.addWidget(t)
+        self.container = QVBoxLayout()
+        self.container.setSpacing(6)
+        ll.addLayout(self.container, 1)
+        b_add = QPushButton("+ Ajouter un élément")
+        b_add.clicked.connect(self._add_elem)
+        ll.addWidget(b_add)
+        bl.addWidget(left, 1)
+
+        right = QFrame()
+        right.setObjectName("designerRight")
+        rl = QVBoxLayout(right)
+        rl.setContentsMargins(12, 12, 12, 12)
+        pt = QLabel("PREVIEW")
+        pt.setObjectName("cardTitle")
+        rl.addWidget(pt)
+        self.preview = QScrollArea()
+        self.preview.setWidgetResizable(True)
+        self.preview_w = QWidget()
+        self.preview_w.setObjectName("previewSurface")
+        self.preview.setWidget(self.preview_w)
+        rl.addWidget(self.preview, 1)
+        bl.addWidget(right, 1)
+        outer.addWidget(body, 1)
+        self._render()
+
+    def _render(self):
+        self._render_list()
+        self._render_preview()
+
+    def _render_list(self):
+        while self.container.count():
+            it = self.container.takeAt(0)
+            w = it.widget()
+            if w is not None:
+                w.deleteLater()
+        for i, e in enumerate(self._elements()):
+            row = QHBoxLayout()
+            row.setSpacing(4)
+            lbl = QLabel(f"{e.get('type', '?')} : {e.get('nom', '?')}")
+            lbl.setStyleSheet("font-weight: 700;")
+            row.addWidget(lbl, 1)
+            b_up = QPushButton("↑")
+            b_up.setFixedSize(22, 22)
+            b_up.clicked.connect(lambda _=False, i=i: self._move(i, i - 1))
+            row.addWidget(b_up)
+            b_dn = QPushButton("↓")
+            b_dn.setFixedSize(22, 22)
+            b_dn.clicked.connect(lambda _=False, i=i: self._move(i, i + 1))
+            row.addWidget(b_dn)
+            b_del = QPushButton("✕")
+            b_del.setFixedSize(22, 22)
+            b_del.clicked.connect(lambda _=False, i=i: self._del_elem(i))
+            row.addWidget(b_del)
+            w = QWidget()
+            w.setLayout(row)
+            self.container.addWidget(w)
+        if not self._elements():
+            self.container.addWidget(QLabel("(aucun élément)"))
+
+    def _render_preview(self):
+        for child in self.preview_w.findChildren(QWidget):
+            child.deleteLater()
+        lay = QVBoxLayout(self.preview_w)
+        lay.setContentsMargins(12, 12, 12, 12)
+        lay.setSpacing(8)
+        for e in self._elements():
+            lay.addWidget(self._element_widget(e))
+        lay.addStretch(1)
+
+    def _element_widget(self, e) -> QWidget:
+        t = e.get("type", "Label")
+        w = QWidget()
+        w.setObjectName("elem")
+        h = QHBoxLayout(w)
+        h.setContentsMargins(8, 6, 8, 6)
+        if t == "Bouton":
+            h.addWidget(QPushButton(e.get("nom", "Bouton")))
+        elif t == "Jauge":
+            h.addWidget(QLabel(e.get("nom", "")))
+            bar = QProgressBar()
+            bar.setValue(65)
+            bar.setFixedHeight(18)
+            h.addWidget(bar, 1)
+        elif t == "Slider":
+            h.addWidget(QLabel(e.get("nom", "")))
+            s = QSlider(Qt.Horizontal)
+            s.setValue(50)
+            h.addWidget(s, 1)
+        else:
+            h.addWidget(QLabel(e.get("nom", t)))
+        if e.get("fonction"):
+            f = QLabel(f"  → {e['fonction']}")
+            f.setStyleSheet("color: #7fd6c4; font-size: 11px;")
+            h.addWidget(f)
+        return w
+
+    def _add_elem(self):
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Ajouter un élément")
+        dl = QVBoxLayout(dlg)
+        dl.addWidget(QLabel("Type :"))
+        self.cmb_type = QComboBox()
+        self.cmb_type.addItems(ELEMENT_TYPES)
+        dl.addWidget(self.cmb_type)
+        dl.addWidget(QLabel("Nom :"))
+        self.edit_nom = QLineEdit("Nouvel élément")
+        dl.addWidget(self.edit_nom)
+        dl.addWidget(QLabel("Fonction :"))
+        self.cmb_fon = QComboBox()
+        self.cmb_fon.addItems(FUNCTIONS)
+        self.cmb_fon.setEditable(True)
+        dl.addWidget(self.cmb_fon)
+        row = QHBoxLayout()
+        b_ok = QPushButton("Ajouter")
+        b_ok.clicked.connect(dlg.accept)
+        row.addWidget(b_ok)
+        b_cancel = QPushButton("Annuler")
+        b_cancel.clicked.connect(dlg.reject)
+        row.addWidget(b_cancel)
+        dl.addLayout(row)
+        dlg.resize(340, 220)
+        if dlg.exec() == QDialog.Accepted:
+            self._panel().setdefault("elements", []).append({
+                "type": self.cmb_type.currentText(),
+                "nom": self.edit_nom.text(),
+                "fonction": self.cmb_fon.currentText(),
+                "props": {},
+            })
+            self._render()
+
+    def _del_elem(self, i):
+        els = self._panel().get("elements", [])
+        if 0 <= i < len(els):
+            els.pop(i)
+            self._render()
+
+    def _move(self, i, j):
+        els = self._panel().get("elements", [])
+        if 0 <= i < len(els) and 0 <= j < len(els):
+            els[i], els[j] = els[j], els[i]
+            self._render()
+
+    def _on_changed(self, name):
+        if name in PANELS:
+            self._panel_name = name
+            self._render()
+
+    def _delete(self):
+        if QMessageBox.question(self, "Supprimer",
+                                f"Supprimer le panneau « {self._panel_name} » ?") == QMessageBox.Yes:
+            if self._panel_name in PANELS:
+                del PANELS[self._panel_name]
+                if PANELS:
+                    self._panel_name = list(PANELS.keys())[0]
+                    self.cmb.blockSignals(True)
+                    self.cmb.clear()
+                    self.cmb.addItems(list(PANELS.keys()))
+                    self.cmb.blockSignals(False)
+                    self._render()
+
+    def _duplicate(self):
+        import copy
+        nom, ok = QInputDialog.getText(self, "Dupliquer", "Nom :",
+                                       text=self._panel_name + " (copie)")
+        if ok and nom and nom not in PANELS:
+            PANELS[nom] = copy.deepcopy(self._panel())
+            self.cmb.blockSignals(True)
+            self.cmb.addItem(nom)
+            self.cmb.setCurrentText(nom)
+            self.cmb.blockSignals(False)
+            self._panel_name = nom
+            self._render()
+
+    def _save(self):
+        self._persist()
+        self.ctrl.notify(f"Panneau « {self._panel_name} » enregistré.")
+
+    def _save_as(self):
+        import copy
+        nom, ok = QInputDialog.getText(self, "Enregistrer sous", "Nom :",
+                                       text=self._panel_name + " (copie)")
+        if ok and nom:
+            PANELS[nom] = copy.deepcopy(self._panel())
+            if self.cmb.findText(nom) < 0:
+                self.cmb.blockSignals(True)
+                self.cmb.addItem(nom)
+                self.cmb.blockSignals(False)
+            self.cmb.blockSignals(True)
+            self.cmb.setCurrentText(nom)
+            self.cmb.blockSignals(False)
+            self._panel_name = nom
+            self._persist()
+            self._render()
+
+    def _persist(self):
+        try:
+            d = data_dir() / "panels"
+            d.mkdir(parents=True, exist_ok=True)
+            (d / "panels.json").write_text(
+                json.dumps(PANELS, indent=2, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
+
+    def _open_folder(self):
+        d = data_dir() / "panels"
+        d.mkdir(parents=True, exist_ok=True)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(d)))
+
+
+class ElementDesignerWindow(QMainWindow):
+    """Designer d'éléments (point 4C) : un élément = type + props + fonction."""
+
+    def __init__(self, controller: "Controller"):
+        super().__init__()
+        self.ctrl = controller
+        self.setWindowTitle(f"{APP_NAME} — Designer d'éléments")
+        self.setWindowIcon(QIcon(str(assets_dir() / "icon_window.png")))
+        self.resize(860, 600)
+        self.setMinimumSize(700, 480)
+        self._elem_name = list(ELEMENTS.keys())[0]
+        self._build_ui()
+
+    def _elem(self) -> dict:
+        return ELEMENTS.get(self._elem_name, {"type": "Label", "fonction": "", "props": {}})
+
+    def _build_ui(self):
+        root = QWidget()
+        root.setObjectName("root")
+        self.setCentralWidget(root)
+        outer = QVBoxLayout(root)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        top = QFrame()
+        top.setObjectName("designerTop")
+        tl = QHBoxLayout(top)
+        tl.setContentsMargins(12, 8, 12, 8)
+        tl.setSpacing(8)
+        tl.addWidget(QLabel("Élément :"))
+        self.cmb = QComboBox()
+        self.cmb.addItems(list(ELEMENTS.keys()))
+        self.cmb.currentTextChanged.connect(self._on_changed)
+        tl.addWidget(self.cmb, 1)
+        b_del = QPushButton("Supprimer")
+        b_del.clicked.connect(self._delete)
+        tl.addWidget(b_del)
+        b_dup = QPushButton("Dupliquer")
+        b_dup.clicked.connect(self._duplicate)
+        tl.addWidget(b_dup)
+        b_save = QPushButton("Enregistrer")
+        b_save.clicked.connect(self._save)
+        tl.addWidget(b_save)
+        b_saveas = QPushButton("Enregistrer sous")
+        b_saveas.clicked.connect(self._save_as)
+        tl.addWidget(b_saveas)
+        b_folder = QPushButton("📁")
+        b_folder.setToolTip("Ouvrir le dossier des éléments")
+        b_folder.clicked.connect(self._open_folder)
+        tl.addWidget(b_folder)
+        outer.addWidget(top)
+
+        body = QWidget()
+        bl = QHBoxLayout(body)
+        bl.setContentsMargins(0, 0, 0, 0)
+        bl.setSpacing(0)
+        left = QFrame()
+        left.setObjectName("designerLeft")
+        ll = QVBoxLayout(left)
+        ll.setContentsMargins(12, 12, 12, 12)
+        t = QLabel("PROPRIÉTÉS")
+        t.setObjectName("cardTitle")
+        ll.addWidget(t)
+        r1 = QHBoxLayout()
+        r1.addWidget(QLabel("Type :"))
+        self.cmb_type = QComboBox()
+        self.cmb_type.addItems(ELEMENT_TYPES)
+        self.cmb_type.currentTextChanged.connect(self._set_type)
+        r1.addWidget(self.cmb_type, 1)
+        ll.addLayout(r1)
+        r2 = QHBoxLayout()
+        r2.addWidget(QLabel("Fonction :"))
+        self.cmb_fon = QComboBox()
+        self.cmb_fon.addItems(FUNCTIONS)
+        self.cmb_fon.setEditable(True)
+        self.cmb_fon.currentTextChanged.connect(self._set_fon)
+        r2.addWidget(self.cmb_fon, 1)
+        ll.addLayout(r2)
+        r3 = QHBoxLayout()
+        r3.addWidget(QLabel("Propriété :"))
+        self.edit_prop = QLineEdit()
+        self.edit_prop.setPlaceholderText("ex : min=0")
+        self.edit_prop.editingFinished.connect(self._set_prop)
+        r3.addWidget(self.edit_prop, 1)
+        ll.addLayout(r3)
+        ll.addStretch(1)
+        bl.addWidget(left, 1)
+
+        right = QFrame()
+        right.setObjectName("designerRight")
+        rl = QVBoxLayout(right)
+        rl.setContentsMargins(12, 12, 12, 12)
+        pt = QLabel("PREVIEW")
+        pt.setObjectName("cardTitle")
+        rl.addWidget(pt)
+        self.preview = QScrollArea()
+        self.preview.setWidgetResizable(True)
+        self.preview_w = QWidget()
+        self.preview_w.setObjectName("previewSurface")
+        self.preview.setWidget(self.preview_w)
+        rl.addWidget(self.preview, 1)
+        bl.addWidget(right, 1)
+        outer.addWidget(body, 1)
+        self._load_props()
+        self._render_preview()
+
+    def _load_props(self):
+        e = self._elem()
+        self.cmb_type.blockSignals(True)
+        self.cmb_fon.blockSignals(True)
+        self.cmb_type.setCurrentText(e.get("type", "Label"))
+        self.cmb_fon.setCurrentText(e.get("fonction", ""))
+        self.cmb_type.blockSignals(False)
+        self.cmb_fon.blockSignals(False)
+        props = e.get("props", {})
+        self.edit_prop.setText(" ".join(f"{k}={v}" for k, v in props.items()))
+
+    def _render_preview(self):
+        for child in self.preview_w.findChildren(QWidget):
+            child.deleteLater()
+        lay = QVBoxLayout(self.preview_w)
+        lay.setContentsMargins(24, 24, 24, 24)
+        lay.addStretch(1)
+        w = self._element_widget(self._elem())
+        lay.addWidget(w, 0, Qt.AlignCenter)
+        lay.addStretch(1)
+
+    def _element_widget(self, e) -> QWidget:
+        t = e.get("type", "Label")
+        w = QWidget()
+        w.setObjectName("elem")
+        h = QHBoxLayout(w)
+        h.setContentsMargins(16, 12, 16, 12)
+        if t == "Bouton":
+            h.addWidget(QPushButton(self._elem_name))
+        elif t == "Jauge":
+            bar = QProgressBar()
+            bar.setValue(65)
+            bar.setFixedWidth(220)
+            h.addWidget(bar)
+        elif t == "Slider":
+            s = QSlider(Qt.Horizontal)
+            s.setValue(50)
+            s.setFixedWidth(220)
+            h.addWidget(s)
+        else:
+            lbl = QLabel(self._elem_name)
+            lbl.setStyleSheet("font-size: 16px;")
+            h.addWidget(lbl)
+        if e.get("fonction"):
+            f = QLabel(f"→ {e['fonction']}")
+            f.setStyleSheet("color: #7fd6c4;")
+            h.addWidget(f)
+        return w
+
+    def _set_type(self, t):
+        self._elem().setdefault("type", t)
+        self._elem()["type"] = t
+        self._render_preview()
+
+    def _set_fon(self, f):
+        self._elem()["fonction"] = f
+        self._render_preview()
+
+    def _set_prop(self):
+        props = {}
+        for part in self.edit_prop.text().split():
+            if "=" in part:
+                k, v = part.split("=", 1)
+                props[k.strip()] = v.strip()
+        self._elem()["props"] = props
+        self._render_preview()
+
+    def _on_changed(self, name):
+        if name in ELEMENTS:
+            self._elem_name = name
+            self._load_props()
+            self._render_preview()
+
+    def _delete(self):
+        if QMessageBox.question(self, "Supprimer",
+                                f"Supprimer l'élément « {self._elem_name} » ?") == QMessageBox.Yes:
+            if self._elem_name in ELEMENTS:
+                del ELEMENTS[self._elem_name]
+                if ELEMENTS:
+                    self._elem_name = list(ELEMENTS.keys())[0]
+                    self.cmb.blockSignals(True)
+                    self.cmb.clear()
+                    self.cmb.addItems(list(ELEMENTS.keys()))
+                    self.cmb.blockSignals(False)
+                    self._load_props()
+                    self._render_preview()
+
+    def _duplicate(self):
+        import copy
+        nom, ok = QInputDialog.getText(self, "Dupliquer", "Nom :",
+                                       text=self._elem_name + " (copie)")
+        if ok and nom and nom not in ELEMENTS:
+            ELEMENTS[nom] = copy.deepcopy(self._elem())
+            self.cmb.blockSignals(True)
+            self.cmb.addItem(nom)
+            self.cmb.setCurrentText(nom)
+            self.cmb.blockSignals(False)
+            self._elem_name = nom
+            self._load_props()
+            self._render_preview()
+
+    def _save(self):
+        self._persist()
+        self.ctrl.notify(f"Élément « {self._elem_name} » enregistré.")
+
+    def _save_as(self):
+        import copy
+        nom, ok = QInputDialog.getText(self, "Enregistrer sous", "Nom :",
+                                       text=self._elem_name + " (copie)")
+        if ok and nom:
+            ELEMENTS[nom] = copy.deepcopy(self._elem())
+            if self.cmb.findText(nom) < 0:
+                self.cmb.blockSignals(True)
+                self.cmb.addItem(nom)
+                self.cmb.blockSignals(False)
+            self.cmb.blockSignals(True)
+            self.cmb.setCurrentText(nom)
+            self.cmb.blockSignals(False)
+            self._elem_name = nom
+            self._persist()
+            self._load_props()
+            self._render_preview()
+
+    def _persist(self):
+        try:
+            d = data_dir() / "elements"
+            d.mkdir(parents=True, exist_ok=True)
+            (d / "elements.json").write_text(
+                json.dumps(ELEMENTS, indent=2, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
+
+    def _open_folder(self):
+        d = data_dir() / "elements"
+        d.mkdir(parents=True, exist_ok=True)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(d)))
 # --------------------------------------------------------------------------- #
 # Contrôleur : tray + service + instance unique + connexion + paramètres
 # --------------------------------------------------------------------------- #
@@ -1036,6 +2002,8 @@ class Controller:
         self.window = MainWindow(self)
         self.settings = None
         self._layout_designer = None
+        self._panel_designer = None
+        self._element_designer = None
         self.tray = None
         self.act_min = None
         self._min_syncing = False
@@ -1112,6 +2080,22 @@ class Controller:
         self._layout_designer.show()
         self._layout_designer.raise_()
         self._layout_designer.activateWindow()
+
+    def open_panel_designer(self) -> None:
+        """Ouvre le designer de panneaux (point 4B)."""
+        if self._panel_designer is None:
+            self._panel_designer = PanelDesignerWindow(self)
+        self._panel_designer.show()
+        self._panel_designer.raise_()
+        self._panel_designer.activateWindow()
+
+    def open_element_designer(self) -> None:
+        """Ouvre le designer d'éléments (point 4C)."""
+        if self._element_designer is None:
+            self._element_designer = ElementDesignerWindow(self)
+        self._element_designer.show()
+        self._element_designer.raise_()
+        self._element_designer.activateWindow()
 
     def _set_min(self, checked: bool, source: str) -> None:
         if self._min_syncing:
