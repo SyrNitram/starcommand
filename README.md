@@ -64,3 +64,23 @@ vrai service plus tard.
   IP+port (écrit + cliquable), **QR code réel**, liste des **appareils
   connectés** (temps réel, serveur web local + page téléphone « Connecté ✓ »),
   icône **⚙** ouvrant les paramètres (minimal, point 3).
+- **v0.3 — Paramètres complets (point 3)** : fenêtre de paramètres réelle —
+  Général (démarrage minimisé, port avec Tester/Appliquer), Layout (layout par
+  défaut + éditeur), Appareils connus (nom, orientation, n° écran, oublier),
+  PERSONALISATION (3 éditeurs).
+- **v0.4 — Spec appliquée** : bouton ⏻ (arrêt avec confirmation), port
+  configurable, layout actif affiché dans le menu principal, n° écran éditables.
+- **vA.0.1 — Fixes UI (spec)** : pastille d'état à côté du titre, boutons à
+  droite, version en sous-titre (schéma alpha A.0.x), carte CONNEXIONS, QR à
+  côté du lien, spinboxes élargies, port en champ texte, carte PERSONALISATION.
+- **vA.0.2 — Designer de layout (point 4A)** : première version du designer
+  (liste écrans/panneaux + réglages + preview 2D déplaçable).
+- **vA.0.3 — Designers layout/panneaux/éléments (4A/4B/4C)** : designer de
+  layout réécrit selon la spec — bandeau haut (liste de layouts + Supprimer /
+  Dupliquer / Enregistrer / Enregistrer sous + bouton dossier), gauche (liste
+  écrans/panneaux avec + [choix parmi les panneaux existants] / dupliquer /
+  supprimer, réglages de la bande [position, flèches, onglets, couleur] et des
+  rectangles [taille, ratio, orientation, n° écran, nom]), droite (preview
+  placée/grille + navigation fonctionnelle). Ajout des **designers de panneaux**
+  (4B) et d'**éléments** (4C) — hiérarchie layout → écrans → panneaux →
+  éléments → fonctions. Persistance JSON (layouts/panels/elements).
