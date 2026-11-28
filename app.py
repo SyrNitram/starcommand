@@ -29,12 +29,16 @@ from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
+    QComboBox,
     QFrame,
+    QGroupBox,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QMainWindow,
     QMenu,
     QPushButton,
+    QSpinBox,
     QSystemTrayIcon,
     QVBoxLayout,
     QWidget,
@@ -272,6 +276,8 @@ QMenu::item { padding: 6px 20px; }
 QMenu::item:selected { background: #16222c; }
 QMenu::separator { height: 1px; background: #1c2530; margin: 4px 8px; }
 QCheckBox { color: #cfe3e8; padding: 3px 0px; }
+QGroupBox { color: #cfe3e8; font-weight: 600; border: 1px solid #1f2a35; border-radius: 8px; margin-top: 12px; padding-top: 10px; }
+QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 10px; padding: 0 4px; color: #35e0c8; }
 """
 
 
@@ -414,8 +420,8 @@ class SettingsWindow(QMainWindow):
         self.ctrl = controller
         self.setWindowTitle(f"{APP_NAME} — Paramètres")
         self.setWindowIcon(QIcon(str(assets_dir() / "icon_window.png")))
-        self.resize(420, 360)
-        self.setMinimumSize(360, 300)
+        self.resize(540, 600)
+        self.setMinimumSize(480, 540)
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -429,7 +435,7 @@ class SettingsWindow(QMainWindow):
         title = QLabel("PARAMÈTRES")
         title.setObjectName("title")
         lay.addWidget(title)
-        sub = QLabel("point 3 du user journey — contenu à compléter")
+        sub = QLabel("point 3 du user journey")
         sub.setObjectName("subtitle")
         lay.addWidget(sub)
 
@@ -437,21 +443,86 @@ class SettingsWindow(QMainWindow):
         line.setObjectName("hline")
         lay.addWidget(line)
 
+        # — Général : démarrer en mode minimisé (câblé) —
+        grp_gen = QGroupBox("Général")
+        lay_gen = QVBoxLayout(grp_gen)
         self.chk_min = QCheckBox("Démarrer en mode minimisé")
         self.chk_min.setChecked(bool(self.ctrl.cfg.get("start_minimized", False)))
         self.chk_min.toggled.connect(lambda c: self.ctrl._set_min(c, "settings"))
-        lay.addWidget(self.chk_min)
+        lay_gen.addWidget(self.chk_min)
+        lay.addWidget(grp_gen)
 
-        note = QLabel(
-            "À venir (point 3) :\n"
-            "· ouvrir le designer de panneaux\n"
-            "· ouvrir le designer de layouts\n"
-            "· liste des appareils connus (orientation, nom, oublier)"
-        )
-        note.setObjectName("hint")
-        note.setWordWrap(True)
-        lay.addWidget(note)
+        # — Layout : sélection du layout actif + designers —
+        grp_lay = QGroupBox("Layout")
+        lay_lay = QVBoxLayout(grp_lay)
+        row_layout = QHBoxLayout()
+        row_layout.addWidget(QLabel("Layout actif :"))
+        self.cmb_layout = QComboBox()
+        self.cmb_layout.addItems(["Layout 1 — 2 écrans", "Layout 2 — 3 écrans"])
+        row_layout.addWidget(self.cmb_layout, 1)
+        lay_lay.addLayout(row_layout)
+        row_des = QHBoxLayout()
+        btn_layouts = QPushButton("Ouvrir le designer de layouts")
+        btn_panels = QPushButton("Ouvrir le designer de panneaux")
+        row_des.addWidget(btn_layouts)
+        row_des.addWidget(btn_panels)
+        lay_lay.addLayout(row_des)
+        lay.addWidget(grp_lay)
+
+        # — Appareils connus : nom, orientation, n° écran, oublier —
+        grp_dev = QGroupBox("Appareils connus")
+        self._dev_layout = QVBoxLayout(grp_dev)
+        self._dev_layout.setSpacing(6)
+        self._known_devices = [
+            {"nom": "Pixel 8", "orientation": "portrait", "numero": 1},
+            {"nom": "Galaxy Tab", "orientation": "landscape", "numero": 2},
+        ]
+        self._render_known_devices()
+        lay.addWidget(grp_dev)
+
         lay.addStretch(1)
+
+    def _render_known_devices(self) -> None:
+        """Rend la liste des appareils connus (nom, orientation, n° écran, oublier)."""
+        lay = self._dev_layout
+        while lay.count():
+            item = lay.takeAt(0)
+            w = item.widget()
+            if w is not None:
+                w.deleteLater()
+        if not self._known_devices:
+            empty = QLabel("Aucun appareil connu.")
+            empty.setObjectName("empty")
+            lay.addWidget(empty)
+            return
+        for i, dev in enumerate(self._known_devices):
+            row_w = QWidget()
+            row = QHBoxLayout(row_w)
+            row.setContentsMargins(0, 0, 0, 0)
+            row.setSpacing(8)
+            edit_nom = QLineEdit(dev["nom"])
+            edit_nom.setPlaceholderText("nom familier")
+            cmb_ori = QComboBox()
+            cmb_ori.addItems(["portrait", "landscape"])
+            cmb_ori.setCurrentText(dev["orientation"])
+            spin_num = QSpinBox()
+            spin_num.setRange(0, 99)
+            spin_num.setValue(dev["numero"])
+            spin_num.setFixedWidth(56)
+            btn_oublier = QPushButton("Oublier")
+            btn_oublier.setFixedWidth(72)
+            btn_oublier.clicked.connect(lambda _=False, idx=i: self._forget_device(idx))
+            row.addWidget(edit_nom, 1)
+            row.addWidget(cmb_ori)
+            row.addWidget(spin_num)
+            row.addWidget(btn_oublier)
+            lay.addWidget(row_w)
+
+    def _forget_device(self, idx: int) -> None:
+        """Oublier un appareil connu (le retire de la liste)."""
+        if 0 <= idx < len(self._known_devices):
+            self._known_devices.pop(idx)
+            self._render_known_devices()
 
 
 # --------------------------------------------------------------------------- #
