@@ -1,32 +1,34 @@
 #!/usr/bin/env python3
-"""StarCommand — mock-up · Étape 1 : Allumage de l'app.
+"""StarCommand — mock-up · Étape 2 : Menu principal (connexion rapide).
 
-Mock-up sans back-end, pour faire avancer le user journey et l'architecture
-visuelle de l'app. Cette version implémente UNIQUEMENT l'étape 1 de la doc :
+Le menu principal est LA page de connexion rapide :
+- lien de connexion (IP locale + port), écrit + cliquable ;
+- QR code (vrai) encodant ce lien ;
+- liste des appareils connectés (IP, résolution, orientation) — temps réel ;
+- icône de paramètres (⚙) qui ouvre le menu de paramètres (point 3, minimal).
 
-  1. L'app démarre depuis une icône unique.
-  2. Elle affiche une page (fenêtre) qui peut être FERMÉE sans fermer l'app.
-  3. L'app reste présente dans la zone de notification (tray, bas-droite).
-  4. Réglage « Démarrer en mode minimisé » : au démarrage, ne pas afficher la
-     page, rester seulement dans la zone de notification.
-  5. L'icône du tray indique l'état d'allumage du service (actif / arrêté).
-  6. Le menu du tray donne accès à l'app : ouvrir la page + arrêter le service.
-
-Lancement :  python app.py        (dev)
-              StarCommand.exe      (package, icône unique)
+Câblé : connexion réseau (serveur local), QR, liste des connectés, bouton ⚙.
+Lancement : python app.py (dev)  |  StarCommand.exe (package)
 """
 from __future__ import annotations
 
 import json
 import os
+import socket
 import sys
+import threading
 import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
-from PySide6.QtCore import Qt, QCoreApplication
-from PySide6.QtGui import QIcon
+import qrcode
+from PySide6.QtCore import QCoreApplication, Qt, QTimer
+from PySide6.QtGui import QIcon, QImage, QPixmap
+from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -37,12 +39,14 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from PySide6.QtNetwork import QLocalServer, QLocalSocket
 
 APP_NAME = "StarCommand"
-SUBTITLE = "mock-up · étape 1 — allumage"
+SUBTITLE = "mock-up · étape 2 — menu principal"
+PORT = 8090
 SINGLE_MUTEX = "StarCommand_SingleInstance_Mutex"
 SINGLE_SERVER = "StarCommand_instance"
+DEVICE_TTL = 15  # secondes avant de considérer un appareil déconnecté
+
 
 # --------------------------------------------------------------------------- #
 # Chemins (gère le mode « gelé » PyInstaller : assets packés vs config stable)
@@ -52,14 +56,12 @@ def _frozen() -> bool:
 
 
 def assets_dir() -> Path:
-    """Icônes / ressources en lecture seule."""
     if _frozen():
         return Path(getattr(sys, "_MEIPASS", Path(__file__).parent)) / "assets"
     return Path(__file__).resolve().parent / "assets"
 
 
 def data_dir() -> Path:
-    """Emplacement stable et écriture pour la config."""
     if _frozen():
         base = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "StarCommand"
     else:
@@ -123,6 +125,126 @@ def _signal_existing_instance() -> bool:
         time.sleep(0.15)
     return False
 
+
+# --------------------------------------------------------------------------- #
+# Connexion locale : serveur web simple + page téléphone quasi vide
+# --------------------------------------------------------------------------- #
+def local_ip() -> str:
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return "127.0.0.1"
+
+
+DEVICES: dict = {}  # ip -> {w, h, o, ua, last_seen}
+
+PHONE_PAGE = """<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StarCommand</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b0f14;color:#cfe3e8;
+    font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center}
+  .card{text-align:center;padding:20px}
+  .ok{color:#50dc82;font-size:64px;line-height:1}
+  h1{font-weight:600;letter-spacing:2px;margin:12px 0 6px}
+  p{color:#8aa0ab;margin:4px 0}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="ok">&#10003;</div>
+  <h1>Connect&eacute;</h1>
+  <p id="info">&hellip;</p>
+</div>
+<script>
+function report(){
+  var dpr = window.devicePixelRatio || 1;
+  var w = Math.round(screen.width * dpr);
+  var h = Math.round(screen.height * dpr);
+  var o = (screen.orientation && screen.orientation.type) || (window.orientation || 0);
+  document.getElementById('info').textContent = w + ' \\u00d7 ' + h + ' \\u00b7 ' + o;
+  fetch('/report?w='+w+'&h='+h+'&o='+encodeURIComponent(o)+'&ua='+encodeURIComponent(navigator.userAgent));
+}
+report();
+setInterval(report, 5000);
+window.addEventListener('resize', report);
+if (screen.orientation && screen.orientation.addEventListener)
+  screen.orientation.addEventListener('change', report);
+</script>
+</body>
+</html>
+"""
+
+
+class _Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a):  # silence le log HTTP
+        pass
+
+    def _send(self, code, body, ctype="text/html; charset=utf-8"):
+        data = body.encode("utf-8") if isinstance(body, str) else body
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        try:
+            self.wfile.write(data)
+        except Exception:
+            pass
+
+    def do_GET(self):
+        u = urlparse(self.path)
+        ip = self.client_address[0]
+        if u.path == "/report":
+            q = parse_qs(u.query)
+            DEVICES[ip] = {
+                "w": q.get("w", ["?"])[0],
+                "h": q.get("h", ["?"])[0],
+                "o": q.get("o", ["?"])[0],
+                "ua": q.get("ua", [""])[0],
+                "last_seen": time.time(),
+            }
+            self._send(204, "")
+        elif u.path == "/api/devices":
+            now = time.time()
+            items = [
+                {"ip": k, **v} for k, v in DEVICES.items() if now - v["last_seen"] < DEVICE_TTL
+            ]
+            self._send(200, json.dumps(items), "application/json")
+        else:
+            self._send(200, PHONE_PAGE)
+
+
+def start_connection_server():
+    try:
+        server = ThreadingHTTPServer(("0.0.0.0", PORT), _Handler)
+    except OSError:
+        return None
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+def connected_devices() -> list:
+    now = time.time()
+    return [
+        {"ip": k, **v} for k, v in DEVICES.items() if now - v["last_seen"] < DEVICE_TTL
+    ]
+
+
+def make_qr_pixmap(url: str, size: int = 168) -> QPixmap:
+    img = qrcode.make(url).convert("RGB")
+    qimg = QImage(img.tobytes(), img.width, img.height, QImage.Format_RGB888)
+    return QPixmap.fromImage(qimg).scaled(
+        size, size, Qt.KeepAspectRatio, Qt.SmoothTransformation
+    )
+
+
 # --------------------------------------------------------------------------- #
 # Styles (architecture visuelle : cockpit sombre, accent cyan)
 # --------------------------------------------------------------------------- #
@@ -132,16 +254,19 @@ QMainWindow, QWidget#root { background: #0b0f14; }
 QLabel#title { font-size: 20px; font-weight: 700; color: #eafcff; letter-spacing: 3px; }
 QLabel#subtitle { font-size: 11px; color: #5f7480; letter-spacing: 1px; }
 QLabel#statusText { font-size: 11px; color: #7fd6c4; letter-spacing: 2px; font-weight: 600; }
-QLabel#cardTitle { color: #35e0c8; font-size: 12px; letter-spacing: 4px; font-weight: 700; }
-QLabel#cardSub { color: #8aa0ab; font-size: 13px; }
-QLabel#footNote { color: #4d5f6a; font-size: 11px; }
+QLabel#cardTitle { color: #35e0c8; font-size: 12px; letter-spacing: 3px; font-weight: 700; }
+QLabel#link { color: #5ad1ff; font-size: 14px; font-weight: 600; }
+QLabel#hint { color: #6f8390; font-size: 12px; }
+QLabel#dev { color: #cfe3e8; font-size: 13px; }
+QLabel#empty { color: #4d5f6a; font-size: 12px; font-style: italic; }
 QFrame#hline { max-height: 1px; min-height: 1px; background: #1c2530; border: none; }
 QFrame#card { background: #10161d; border: 1px solid #1f2a35; border-radius: 10px; }
-QPushButton#btnGhost {
+QFrame#qrframe { background: #ffffff; border-radius: 8px; }
+QPushButton#btnIcon {
     background: transparent; border: 1px solid #26313d; border-radius: 8px;
-    padding: 8px 14px; color: #cfe3e8;
+    padding: 4px 10px; font-size: 16px; color: #cfe3e8;
 }
-QPushButton#btnGhost:hover { background: #141c24; border-color: #35e0c8; }
+QPushButton#btnIcon:hover { background: #141c24; border-color: #35e0c8; }
 QMenu { background: #10161d; border: 1px solid #1f2a35; }
 QMenu::item { padding: 6px 20px; }
 QMenu::item:selected { background: #16222c; }
@@ -151,7 +276,7 @@ QCheckBox { color: #cfe3e8; padding: 3px 0px; }
 
 
 # --------------------------------------------------------------------------- #
-# Fenêtre principale (« la page »)
+# Fenêtre principale — menu principal (connexion rapide)
 # --------------------------------------------------------------------------- #
 class MainWindow(QMainWindow):
     def __init__(self, controller: "Controller"):
@@ -159,8 +284,8 @@ class MainWindow(QMainWindow):
         self.ctrl = controller
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(QIcon(str(assets_dir() / "icon_window.png")))
-        self.resize(460, 560)
-        self.setMinimumSize(380, 460)
+        self.resize(440, 620)
+        self.setMinimumSize(380, 520)
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -168,12 +293,11 @@ class MainWindow(QMainWindow):
         root.setObjectName("root")
         self.setCentralWidget(root)
         lay = QVBoxLayout(root)
-        lay.setContentsMargins(22, 20, 22, 18)
+        lay.setContentsMargins(20, 18, 20, 16)
         lay.setSpacing(12)
 
-        # --- en-tête : nom + état du service ---
+        # --- en-tête : titre + icône paramètres + état du service ---
         header = QHBoxLayout()
-        header.setSpacing(10)
         title_block = QVBoxLayout()
         title_block.setSpacing(2)
         title = QLabel(APP_NAME)
@@ -184,9 +308,15 @@ class MainWindow(QMainWindow):
         title_block.addWidget(subtitle)
         header.addLayout(title_block)
         header.addStretch(1)
+        self.btn_settings = QPushButton("⚙")
+        self.btn_settings.setObjectName("btnIcon")
+        self.btn_settings.setFixedWidth(40)
+        self.btn_settings.setToolTip("Paramètres")
+        self.btn_settings.clicked.connect(self.ctrl.open_settings)
+        header.addWidget(self.btn_settings)
         self.status_dot = QLabel("●")
         self.status_dot.setStyleSheet("color: #50dc82; font-size: 15px;")
-        self.status_text = QLabel("SERVICE ACTIF")
+        self.status_text = QLabel("ACTIF")
         self.status_text.setObjectName("statusText")
         header.addWidget(self.status_dot)
         header.addWidget(self.status_text)
@@ -196,39 +326,75 @@ class MainWindow(QMainWindow):
         line.setObjectName("hline")
         lay.addWidget(line)
 
-        # --- carte centrale : placeholder « premier menu » ---
-        card = QFrame()
-        card.setObjectName("card")
-        card_lay = QVBoxLayout(card)
-        card_lay.setContentsMargins(18, 22, 18, 22)
-        card_lay.setSpacing(10)
-        card_title = QLabel("PREMIER MENU")
-        card_title.setObjectName("cardTitle")
-        card_sub = QLabel(
-            "Contenu à définir — étape suivante du user journey.\n\n"
-            "Cette page est le point d'entrée de l'app. Son contenu sera\n"
-            "itéré étape par étape, selon tes consignes."
-        )
-        card_sub.setObjectName("cardSub")
-        card_sub.setWordWrap(True)
-        card_lay.addWidget(card_title)
-        card_lay.addWidget(card_sub)
-        card_lay.addStretch(1)
-        lay.addWidget(card, 1)
+        # --- carte : démarrage rapide (lien + QR) ---
+        conn = QFrame()
+        conn.setObjectName("card")
+        conn_lay = QVBoxLayout(conn)
+        conn_lay.setContentsMargins(16, 16, 16, 16)
+        conn_lay.setSpacing(10)
+        conn_title = QLabel("DÉMARRAGE RAPIDE")
+        conn_title.setObjectName("cardTitle")
+        conn_lay.addWidget(conn_title)
 
-        # --- pied : note + action ---
-        note = QLabel("Fermer la page la replie dans la zone de notification.")
-        note.setObjectName("footNote")
-        lay.addWidget(note)
-        footer = QHBoxLayout()
-        footer.setSpacing(10)
-        btn_close = QPushButton("Fermer (tray)")
-        btn_close.setObjectName("btnGhost")
-        btn_close.setToolTip("Ferme la page — l'app reste actif dans le tray.")
-        btn_close.clicked.connect(self.hide_to_tray)
-        footer.addWidget(btn_close)
-        footer.addStretch(1)
-        lay.addLayout(footer)
+        url = f"http://{self.ctrl.ip}:{PORT}/"
+        link = QLabel(f'<a href="{url}">{url}</a>')
+        link.setObjectName("link")
+        link.setTextFormat(Qt.RichText)
+        link.setOpenExternalLinks(True)
+        link.setTextInteractionFlags(Qt.TextBrowserInteraction)
+        conn_lay.addWidget(link)
+
+        qr_row = QHBoxLayout()
+        qr_row.setSpacing(12)
+        qr_wrap = QFrame()
+        qr_wrap.setObjectName("qrframe")
+        qr_wrap_lay = QVBoxLayout(qr_wrap)
+        qr_wrap_lay.setContentsMargins(6, 6, 6, 6)
+        qr_label = QLabel()
+        qr_label.setPixmap(make_qr_pixmap(url))
+        qr_wrap_lay.addWidget(qr_label)
+        qr_row.addWidget(qr_wrap, 0, Qt.AlignTop)
+        hint = QLabel("Scannez ce QR avec un appareil\npour le connecter, ou ouvrez le lien.")
+        hint.setObjectName("hint")
+        hint.setWordWrap(True)
+        qr_row.addWidget(hint, 1)
+        conn_lay.addLayout(qr_row)
+        lay.addWidget(conn)
+
+        # --- carte : appareils connectés ---
+        dev = QFrame()
+        dev.setObjectName("card")
+        dev_lay = QVBoxLayout(dev)
+        dev_lay.setContentsMargins(16, 16, 16, 16)
+        dev_lay.setSpacing(8)
+        self.dev_title = QLabel("APPAREILS CONNECTÉS (0)")
+        self.dev_title.setObjectName("cardTitle")
+        dev_lay.addWidget(self.dev_title)
+        self.dev_container = QVBoxLayout()
+        self.dev_container.setSpacing(4)
+        dev_lay.addLayout(self.dev_container)
+        dev_lay.addStretch(1)
+        lay.addWidget(dev, 1)
+
+        self.refresh_devices()
+
+    def refresh_devices(self) -> None:
+        while self.dev_container.count():
+            item = self.dev_container.takeAt(0)
+            w = item.widget()
+            if w is not None:
+                w.deleteLater()
+        devs = connected_devices()
+        self.dev_title.setText(f"APPAREILS CONNECTÉS ({len(devs)})")
+        if not devs:
+            empty = QLabel("Aucun appareil connecté pour l'instant.")
+            empty.setObjectName("empty")
+            self.dev_container.addWidget(empty)
+            return
+        for d in devs:
+            row = QLabel(f"{d['ip']}   ·   {d['w']}×{d['h']}   ·   {d['o']}")
+            row.setObjectName("dev")
+            self.dev_container.addWidget(row)
 
     def hide_to_tray(self) -> None:
         self.hide()
@@ -240,46 +406,113 @@ class MainWindow(QMainWindow):
 
 
 # --------------------------------------------------------------------------- #
-# Contrôleur : tray + service + réglages
+# Fenêtre de paramètres (point 3 — minimal pour l'instant)
+# --------------------------------------------------------------------------- #
+class SettingsWindow(QMainWindow):
+    def __init__(self, controller: "Controller"):
+        super().__init__()
+        self.ctrl = controller
+        self.setWindowTitle(f"{APP_NAME} — Paramètres")
+        self.setWindowIcon(QIcon(str(assets_dir() / "icon_window.png")))
+        self.resize(420, 360)
+        self.setMinimumSize(360, 300)
+        self._build_ui()
+
+    def _build_ui(self) -> None:
+        root = QWidget()
+        root.setObjectName("root")
+        self.setCentralWidget(root)
+        lay = QVBoxLayout(root)
+        lay.setContentsMargins(20, 18, 20, 16)
+        lay.setSpacing(12)
+
+        title = QLabel("PARAMÈTRES")
+        title.setObjectName("title")
+        lay.addWidget(title)
+        sub = QLabel("point 3 du user journey — contenu à compléter")
+        sub.setObjectName("subtitle")
+        lay.addWidget(sub)
+
+        line = QFrame()
+        line.setObjectName("hline")
+        lay.addWidget(line)
+
+        self.chk_min = QCheckBox("Démarrer en mode minimisé")
+        self.chk_min.setChecked(bool(self.ctrl.cfg.get("start_minimized", False)))
+        self.chk_min.toggled.connect(lambda c: self.ctrl._set_min(c, "settings"))
+        lay.addWidget(self.chk_min)
+
+        note = QLabel(
+            "À venir (point 3) :\n"
+            "· ouvrir le designer de panneaux\n"
+            "· ouvrir le designer de layouts\n"
+            "· liste des appareils connus (orientation, nom, oublier)"
+        )
+        note.setObjectName("hint")
+        note.setWordWrap(True)
+        lay.addWidget(note)
+        lay.addStretch(1)
+
+
+# --------------------------------------------------------------------------- #
+# Contrôleur : tray + service + instance unique + connexion + paramètres
 # --------------------------------------------------------------------------- #
 class Controller:
     def __init__(self, qapp: QApplication):
         self.qapp = qapp
         self.cfg = load_config()
+        self.ip = local_ip()
+        self._conn_server = start_connection_server()
         self.window = MainWindow(self)
+        self.settings = None
+        self.tray = None
+        self.act_min = None
+        self._min_syncing = False
         self._icons = {
             True: QIcon(str(assets_dir() / "icon_on.png")),
             False: QIcon(str(assets_dir() / "icon_off.png")),
         }
         self._build_tray()
-        self._build_server()
+        self._build_single_instance_server()
         self._set_service(on=True)
-        # comportement au démarrage : page ou minimisé
+        # rafraîchir la liste des appareils connectés périodiquement
+        self._timer = QTimer(self.qapp)
+        self._timer.timeout.connect(self.window.refresh_devices)
+        self._timer.start(2000)
+        # démarrage : page ou minimisé
         if self.cfg.get("start_minimized", False):
             self.window.hide()
         else:
             self.window.show()
 
+    # --- instance unique : serveur local (un 2e clic -> afficher) ---
+    def _build_single_instance_server(self) -> None:
+        QLocalServer.removeServer(SINGLE_SERVER)
+        self.si_server = QLocalServer(self.qapp)
+        self.si_server.newConnection.connect(self._on_si_connection)
+        self.si_server.listen(SINGLE_SERVER)
+
+    def _on_si_connection(self) -> None:
+        sock = self.si_server.nextPendingConnection()
+        if sock is not None:
+            self.show_window()  # une nouvelle instance a cliqué -> ouvrir la page
+            sock.disconnectFromServer()
+            sock.deleteLater()
+
     # --- tray ---
     def _build_tray(self) -> None:
         self.tray = QSystemTrayIcon(self.qapp)
         self.menu = QMenu()
-
         act_show = self.menu.addAction("Ouvrir la page")
         act_show.triggered.connect(self.show_window)
-
         self.menu.addSeparator()
-
         self.act_min = self.menu.addAction("Démarrer en mode minimisé")
         self.act_min.setCheckable(True)
         self.act_min.setChecked(bool(self.cfg.get("start_minimized", False)))
-        self.act_min.toggled.connect(self._on_min_toggled)
-
+        self.act_min.toggled.connect(lambda c: self._set_min(c, "tray"))
         self.menu.addSeparator()
-
         act_stop = self.menu.addAction("Arrêter le service StarCommand")
         act_stop.triggered.connect(self.stop_service)
-
         self.tray.setContextMenu(self.menu)
         self.tray.activated.connect(self._on_tray_activated)
         self.tray.show()
@@ -288,29 +521,34 @@ class Controller:
         if reason in (QSystemTrayIcon.Trigger, QSystemTrayIcon.DoubleClick):
             self.show_window()
 
-    # --- instance unique : serveur local (un 2e clic -> afficher) ---
-    def _build_server(self) -> None:
-        QLocalServer.removeServer(SINGLE_SERVER)  # nettoie un pipe stale (crash)
-        self.server = QLocalServer(self.qapp)
-        self.server.newConnection.connect(self._on_new_connection)
-        self.server.listen(SINGLE_SERVER)
-
-    def _on_new_connection(self) -> None:
-        sock = self.server.nextPendingConnection()
-        if sock is not None:
-            self.show_window()  # une nouvelle instance a cliqué -> ouvrir la page
-            sock.disconnectFromServer()
-            sock.deleteLater()
-
     # --- actions ---
     def show_window(self) -> None:
         self.window.show()
         self.window.raise_()
         self.window.activateWindow()
 
-    def _on_min_toggled(self, checked: bool) -> None:
+    def open_settings(self) -> None:
+        if self.settings is None:
+            self.settings = SettingsWindow(self)
+        self.settings.show()
+        self.settings.raise_()
+        self.settings.activateWindow()
+
+    def _set_min(self, checked: bool, source: str) -> None:
+        if self._min_syncing:
+            return
+        self._min_syncing = True
         self.cfg["start_minimized"] = bool(checked)
         save_config(self.cfg)
+        if source != "tray" and self.act_min is not None:
+            self.act_min.setChecked(bool(checked))
+        if (
+            source != "settings"
+            and self.settings is not None
+            and self.settings.chk_min is not None
+        ):
+            self.settings.chk_min.setChecked(bool(checked))
+        self._min_syncing = False
 
     def stop_service(self) -> None:
         """Arrêter le service = éteindre l'app (l'icône disparaît du tray)."""
@@ -325,10 +563,10 @@ class Controller:
         self.window.status_dot.setStyleSheet(
             "color: #50dc82; font-size: 15px;" if on else "color: #e0533a; font-size: 15px;"
         )
-        self.window.status_text.setText("SERVICE ACTIF" if on else "SERVICE ARRÊTÉ")
+        self.window.status_text.setText("ACTIF" if on else "ARRÊTÉ")
 
     def notify(self, msg: str) -> None:
-        if self.tray.isVisible():
+        if self.tray is not None and self.tray.isVisible():
             self.tray.showMessage(APP_NAME, msg, self._icons[True], 2500)
 
 

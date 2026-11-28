@@ -58,3 +58,9 @@ vrai service plus tard.
   indiquant l'état du service, menu tray (ouvrir la page / minimisé / arrêter le
   service), **instance unique** (mutex + serveur local Qt), packaging onedir
   (`build_exe.bat`) + raccourci bureau.
+
+
+- **v0.2 — Étape 2 (menu principal)** : page de connexion rapide — lien
+  IP+port (écrit + cliquable), **QR code réel**, liste des **appareils
+  connectés** (temps réel, serveur web local + page téléphone « Connecté ✓ »),
+  icône **⚙** ouvrant les paramètres (minimal, point 3).
