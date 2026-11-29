@@ -48,11 +48,12 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QScrollArea,
     QSlider,
+    QSplitter,
 )
 
 APP_NAME = "StarCommand"
 SUBTITLE = "mock-up · étape 2 — menu principal"
-VERSION = "A.0.3"
+VERSION = "A.0.4"
 PORT = 8090
 SINGLE_MUTEX = "StarCommand_SingleInstance_Mutex"
 SINGLE_SERVER = "StarCommand_instance"
@@ -365,7 +366,7 @@ QLabel#title { font-size: 20px; font-weight: 700; color: #eafcff; letter-spacing
 QLabel#subtitle { font-size: 11px; color: #5f7480; letter-spacing: 1px; }
 QLabel#statusText { font-size: 11px; color: #7fd6c4; letter-spacing: 2px; font-weight: 600; }
 QLabel#cardTitle { color: #35e0c8; font-size: 12px; letter-spacing: 3px; font-weight: 700; }
-QLabel#link { color: #5ad1ff; font-size: 14px; font-weight: 600; }
+QLabel#link { color: #ffce54; font-size: 14px; font-weight: 600; }
 QLabel#hint { color: #6f8390; font-size: 12px; }
 QLabel#dev { color: #cfe3e8; font-size: 13px; }
 QLabel#empty { color: #4d5f6a; font-size: 12px; font-style: italic; }
@@ -472,7 +473,7 @@ class MainWindow(QMainWindow):
         conn_row.setSpacing(12)
         left_block = QVBoxLayout()
         left_block.setSpacing(6)
-        link = QLabel(f'<a href="{url}">{url}</a>')
+        link = QLabel(f'<a href="{url}" style="color:#ffce54;">{url}</a>')
         link.setObjectName("link")
         link.setTextFormat(Qt.RichText)
         link.setOpenExternalLinks(True)
@@ -566,8 +567,28 @@ class MainWindow(QMainWindow):
             info = QLabel(f"{d['w']}×{d['h']} · {d['o']}")
             info.setObjectName("dev")
             row.addWidget(info)
+            btn_save_dev = QPushButton("＋ connu")
+            btn_save_dev.setFixedWidth(80)
+            btn_save_dev.setToolTip("Ajouter aux appareils connus")
+            btn_save_dev.clicked.connect(lambda _=False, d=d: self._save_device(d))
+            row.addWidget(btn_save_dev)
             self.dev_container.addWidget(row_w)
 
+    def _save_device(self, d: dict) -> None:
+        """Ajoute un appareil détecté aux appareils connus (point 2)."""
+        if any(k["ip"] == d["ip"] for k in KNOWN_DEVICES):
+            self.ctrl.notify("Appareil déjà dans les appareils connus.")
+            return
+        KNOWN_DEVICES.append({
+            "ip": d["ip"],
+            "nom": d["ip"],
+            "orientation": d["o"],
+            "numero": 0,
+            "taille": "—",
+            "format": f"{d['w']}×{d['h']}",
+        })
+        self.refresh_devices()
+        self.ctrl.notify(f"Appareil {d['ip']} ajouté aux appareils connus.")
     def _render_layout_main(self, *args) -> None:
         """Rend la carte LAYOUT (n° -> nom écran -> panneaux)."""
         while self.layout_container.count():
@@ -789,29 +810,29 @@ class SettingsWindow(QMainWindow):
 class ScreenRect(QFrame):
     """Rectangle d'écran dans la preview : déplaçable + navigation fonctionnelle."""
 
-    def __init__(self, rect: dict, ecran: dict, parent=None):
+    def __init__(self, rect: dict, ecran: dict, parent=None, scale: float = 1.0):
         super().__init__(parent)
         self.rect = rect
         self.ecran = ecran
         self.setObjectName("screenRect")
         self._drag = None
         self._cur_panel = 0
-        self._compute_size()
+        self._compute_size(scale)
         self._build_content()
 
-    def _compute_size(self):
+    def _compute_size(self, scale: float = 1.0):
         pouce = float(self.rect.get("pouce", 27) or 27)
         ratio = self.rect.get("ratio", "16:9")
         try:
             rw, rh = (float(x) for x in ratio.split(":"))
         except Exception:
             rw, rh = 16.0, 9.0
-        scale = 3.4
-        w = pouce * scale
+        px_per_inch = 3.4 * scale
+        w = pouce * px_per_inch
         h = w * (rh / rw) if rw else w
         if self.rect.get("orientation") == "portrait":
             w, h = h, w
-        self.setFixedSize(max(96, min(430, int(w))), max(64, min(320, int(h))))
+        self.setFixedSize(max(80, min(430, int(w))), max(56, min(320, int(h))))
 
     def _build_content(self):
         lay = QVBoxLayout(self)
@@ -897,18 +918,18 @@ class ScreenRect(QFrame):
 
     def mousePressEvent(self, event):
         if event.button() == Qt.LeftButton:
-            self._drag = event.position().toPoint()
+            self._drag = event.globalPosition().toPoint()
+            self._orig_pos = self.pos()
             event.accept()
 
     def mouseMoveEvent(self, event):
         if self._drag is None:
             return
-        delta = event.position().toPoint() - self._drag
-        self._drag = event.position().toPoint()
         parent = self.parentWidget()
         if parent is not None:
-            x = max(0, min(self.x() + delta.x(), parent.width() - self.width()))
-            y = max(0, min(self.y() + delta.y(), parent.height() - self.height()))
+            delta = event.globalPosition().toPoint() - self._drag
+            x = max(0, min(self._orig_pos.x() + delta.x(), parent.width() - self.width()))
+            y = max(0, min(self._orig_pos.y() + delta.y(), parent.height() - self.height()))
             self.move(x, y)
             self.rect["x"], self.rect["y"] = x, y
         event.accept()
@@ -991,22 +1012,31 @@ class LayoutDesignerWindow(QMainWindow):
         left.setObjectName("designerLeft")
         ll = QVBoxLayout(left)
         ll.setContentsMargins(12, 12, 12, 12)
-        ll.setSpacing(10)
+        ll.setSpacing(8)
         t = QLabel("ÉCRANS / PANNEAUX")
         t.setObjectName("cardTitle")
         ll.addWidget(t)
-        self.screens_container = QVBoxLayout()
-        self.screens_container.setSpacing(6)
-        ll.addLayout(self.screens_container, 1)
         btn_add_screen = QPushButton("+ Ajouter un écran")
         btn_add_screen.clicked.connect(self._add_screen)
         ll.addWidget(btn_add_screen)
-        btn_add_rect = QPushButton("+ Ajouter un rectangle (preview)")
-        btn_add_rect.clicked.connect(self._add_rect)
-        ll.addWidget(btn_add_rect)
+        # splitter vertical : liste (scroll) + réglages (scroll), redimensionnables
+        self.split_left = QSplitter(Qt.Vertical)
+        self.list_widget = QWidget()
+        self.screens_container = QVBoxLayout(self.list_widget)
+        self.screens_container.setContentsMargins(2, 2, 2, 2)
+        self.screens_container.setSpacing(4)
+        self.list_scroll = QScrollArea()
+        self.list_scroll.setWidgetResizable(True)
+        self.list_scroll.setWidget(self.list_widget)
         self.settings_box = QGroupBox("Réglages")
         self.settings_lay = QVBoxLayout(self.settings_box)
-        ll.addWidget(self.settings_box)
+        self.settings_scroll = QScrollArea()
+        self.settings_scroll.setWidgetResizable(True)
+        self.settings_scroll.setWidget(self.settings_box)
+        self.split_left.addWidget(self.list_scroll)
+        self.split_left.addWidget(self.settings_scroll)
+        self.split_left.setSizes([320, 320])
+        ll.addWidget(self.split_left, 1)
         bl.addWidget(left, 1)
 
         right = QFrame()
@@ -1019,6 +1049,13 @@ class LayoutDesignerWindow(QMainWindow):
         pt.setObjectName("cardTitle")
         row.addWidget(pt)
         row.addStretch(1)
+        self.btn_add_rect = QPushButton("+ Rectangle")
+        self.btn_add_rect.clicked.connect(self._add_rect)
+        row.addWidget(self.btn_add_rect)
+        self.btn_reframe = QPushButton("Recadrer")
+        self.btn_reframe.setToolTip("Recentrer / voir tous les écrans")
+        self.btn_reframe.clicked.connect(self._reframe)
+        row.addWidget(self.btn_reframe)
         self.btn_mode = QPushButton("Mode : placé")
         self.btn_mode.setCheckable(True)
         self.btn_mode.toggled.connect(self._on_mode)
@@ -1063,6 +1100,9 @@ class LayoutDesignerWindow(QMainWindow):
             row.addWidget(b_del)
             w = QWidget()
             w.setLayout(row)
+            w._screen_index = i
+            w.installEventFilter(self)
+            w.setCursor(Qt.PointingHandCursor)
             if i == self._sel_screen and self._sel_rect is None:
                 w.setStyleSheet("background: #12202a; border-radius: 4px;")
             self.screens_container.addWidget(w)
@@ -1205,13 +1245,13 @@ class LayoutDesignerWindow(QMainWindow):
         self.settings_lay.addLayout(r4)
 
     # --- rendu : preview (droite) ---
-    def _make_rect(self, i, r, ecrans, x, y) -> ScreenRect:
+    def _make_rect(self, i, r, ecrans, x, y, scale: float = 1.0) -> ScreenRect:
         num = r.get("num_ecran", 1)
         ecran = next((e for e in ecrans if e.get("num") == num), None)
         if ecran is None:
             ecran = {"num": num, "nom": f"Écran {num}", "bande": _bande(), "panneaux": []}
-        sr = ScreenRect(r, ecran, self.preview)
-        sr._index = i
+        sr = ScreenRect(r, ecran, self.preview, scale=scale)
+        sr._rect_index = i
         sr.installEventFilter(self)
         sr.move(x, y)
         return sr
@@ -1228,25 +1268,65 @@ class LayoutDesignerWindow(QMainWindow):
                 self._make_rect(i, r, ecrans, int(r.get("x", 20)), int(r.get("y", 20)))
         self.preview.update()
 
-    def _layout_grid(self, rects, ecrans):
-        x, y, row_h = 10, 10, 0
-        max_w = max(600, self.preview.width() - 20)
-        for i, r in enumerate(rects):
-            sr = self._make_rect(i, r, ecrans, x, y)
-            w, h = sr.width(), sr.height()
-            if x + w > max_w and x > 10:
-                x, y = 10, y + row_h + 10
-                row_h = 0
-            sr.move(x, y)
+    def _grid_positions(self, rects, scale):
+        """Positions (x, y) d'une grille 2 colonnes (échelle scale)."""
+        pos, x, y, row_h, col = [], 10, 10, 0, 0
+        for r in rects:
+            pouce = float(r.get("pouce", 27) or 27)
+            ratio = r.get("ratio", "16:9")
+            try:
+                rw, rh = (float(v) for v in ratio.split(":"))
+            except Exception:
+                rw, rh = 16.0, 9.0
+            w = pouce * 3.4 * scale
+            h = w * (rh / rw) if rw else w
+            if r.get("orientation") == "portrait":
+                w, h = h, w
+            w = max(80, min(430, int(w)))
+            h = max(56, min(320, int(h)))
+            if col == 1:
+                x, y, col = 10, y + row_h + 10, 0
+            pos.append((x, y))
             x += w + 10
+            col += 1
             row_h = max(row_h, h)
+        return pos
+
+    def _grid_scale(self, rects):
+        avail_w = max(420, self.preview.width() - 40)
+        cell_w = avail_w / 2 - 10
+        max_nat = 0.0
+        for r in rects:
+            pouce = float(r.get("pouce", 27) or 27)
+            ratio = r.get("ratio", "16:9")
+            try:
+                rw, rh = (float(v) for v in ratio.split(":"))
+            except Exception:
+                rw, rh = 16.0, 9.0
+            w = pouce * 3.4
+            h = w * (rh / rw) if rw else w
+            if r.get("orientation") == "portrait":
+                w, h = h, w
+            max_nat = max(max_nat, w)
+        return min(1.0, cell_w / max_nat) if max_nat else 1.0
+
+    def _layout_grid(self, rects, ecrans):
+        scale = self._grid_scale(rects)
+        for i, (r, (x, y)) in enumerate(zip(rects, self._grid_positions(rects, scale))):
+            self._make_rect(i, r, ecrans, x, y, scale=scale)
 
     def eventFilter(self, obj, event):
-        if event.type() == QEvent.MouseButtonPress and getattr(obj, "_index", None) is not None:
-            self._sel_rect = obj._index
-            self._sel_screen = -1
-            self._render_screens()
-            self._render_settings()
+        if event.type() == QEvent.MouseButtonPress:
+            if getattr(obj, "_rect_index", None) is not None:
+                self._sel_rect = obj._rect_index
+                self._sel_screen = -1
+                self._render_screens()
+                self._render_settings()
+            elif getattr(obj, "_screen_index", None) is not None:
+                self._sel_screen = obj._screen_index
+                self._sel_rect = None
+                self._render_screens()
+                self._render_settings()
         return super().eventFilter(obj, event)
 
     # --- actions : écrans ---
@@ -1400,6 +1480,14 @@ class LayoutDesignerWindow(QMainWindow):
         self.btn_mode.setText("Mode : grille" if checked else "Mode : placé")
         self._render_preview()
 
+    def _reframe(self):
+        """Recentre : remet tous les rectangles dans une grille propre (vue d'ensemble)."""
+        rects = self._rects()
+        scale = self._grid_scale(rects)
+        for r, (x, y) in zip(rects, self._grid_positions(rects, scale)):
+            r["x"], r["y"] = x, y
+        self._render_preview()
+
     # --- layout : changer / supprimer / dupliquer / save / save as / dossier ---
     def _on_layout_changed(self, name):
         if name in LAYOUTS:
@@ -1463,8 +1551,10 @@ class LayoutDesignerWindow(QMainWindow):
         try:
             d = data_dir() / "layouts"
             d.mkdir(parents=True, exist_ok=True)
-            (d / "layouts.json").write_text(
-                json.dumps(LAYOUTS, indent=2, ensure_ascii=False), encoding="utf-8")
+            for name, data in LAYOUTS.items():
+                safe = "".join(c if c.isalnum() or c in " -_" else "_" for c in name).strip() or "sans_nom"
+                (d / f"{safe}.json").write_text(
+                    json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
         except Exception:
             pass
 
@@ -1737,8 +1827,10 @@ class PanelDesignerWindow(QMainWindow):
         try:
             d = data_dir() / "panels"
             d.mkdir(parents=True, exist_ok=True)
-            (d / "panels.json").write_text(
-                json.dumps(PANELS, indent=2, ensure_ascii=False), encoding="utf-8")
+            for name, data in PANELS.items():
+                safe = "".join(c if c.isalnum() or c in " -_" else "_" for c in name).strip() or "sans_nom"
+                (d / f"{safe}.json").write_text(
+                    json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
         except Exception:
             pass
 
@@ -1980,8 +2072,10 @@ class ElementDesignerWindow(QMainWindow):
         try:
             d = data_dir() / "elements"
             d.mkdir(parents=True, exist_ok=True)
-            (d / "elements.json").write_text(
-                json.dumps(ELEMENTS, indent=2, ensure_ascii=False), encoding="utf-8")
+            for name, data in ELEMENTS.items():
+                safe = "".join(c if c.isalnum() or c in " -_" else "_" for c in name).strip() or "sans_nom"
+                (d / f"{safe}.json").write_text(
+                    json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
         except Exception:
             pass
 
@@ -2117,6 +2211,9 @@ class Controller:
         """Arrêter le service = éteindre l'app (l'icône disparaît du tray)."""
         self._set_service(on=False)
         self.tray.hide()
+        if self.settings is not None:
+            self.settings.close()
+            self.settings = None
         self.qapp.quit()
 
     def confirm_stop(self) -> None:
