@@ -40,6 +40,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QSpinBox,
+    QStackedWidget,
     QSystemTrayIcon,
     QVBoxLayout,
     QWidget,
@@ -53,7 +54,7 @@ from PySide6.QtWidgets import (
 
 APP_NAME = "StarCommand"
 SUBTITLE = "mock-up · étape 2 — menu principal"
-VERSION = "A.0.4"
+VERSION = "A.0.5"
 PORT = 8090
 SINGLE_MUTEX = "StarCommand_SingleInstance_Mutex"
 SINGLE_SERVER = "StarCommand_instance"
@@ -178,6 +179,54 @@ def data_dir() -> Path:
         base = Path(__file__).resolve().parent
     base.mkdir(parents=True, exist_ok=True)
     return base
+
+
+def _load_dict_from_dir(d: Path) -> dict:
+    """Charge un dictionnaire depuis un dossier de fichiers JSON (clé = nom du fichier)."""
+    data = {}
+    if d.exists():
+        for f in sorted(d.glob("*.json")):
+            try:
+                data[f.stem] = json.loads(f.read_text(encoding="utf-8"))
+            except Exception:
+                pass
+    return data
+
+
+def _persist_dict(data: dict, d: Path) -> None:
+    """Écrit un dictionnaire dans un dossier (un fichier JSON par clé)."""
+    try:
+        d.mkdir(parents=True, exist_ok=True)
+        for name, val in data.items():
+            safe = "".join(c if c.isalnum() or c in " -_" else "_" for c in name).strip() or "sans_nom"
+            (d / f"{safe}.json").write_text(
+                json.dumps(val, indent=2, ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def load_data_from_disk() -> None:
+    """Charge layouts/panneaux/éléments depuis le disque (source de vérité).
+    Si un dossier est vide, il est seedé avec les valeurs par défaut."""
+    global LAYOUTS, PANELS, ELEMENTS
+    d = data_dir() / "layouts"
+    loaded = _load_dict_from_dir(d)
+    if loaded:
+        LAYOUTS = loaded
+    else:
+        _persist_dict(LAYOUTS, d)
+    d = data_dir() / "panels"
+    loaded = _load_dict_from_dir(d)
+    if loaded:
+        PANELS = loaded
+    else:
+        _persist_dict(PANELS, d)
+    d = data_dir() / "elements"
+    loaded = _load_dict_from_dir(d)
+    if loaded:
+        ELEMENTS = loaded
+    else:
+        _persist_dict(ELEMENTS, d)
 
 
 CONFIG_PATH = data_dir() / "config.json"
@@ -451,13 +500,21 @@ class MainWindow(QMainWindow):
         self.btn_settings.setObjectName("btnIcon")
         self.btn_settings.setFixedWidth(40)
         self.btn_settings.setToolTip("Paramètres")
-        self.btn_settings.clicked.connect(self.ctrl.open_settings)
+        self.btn_settings.clicked.connect(self._toggle_settings)
         header.addWidget(self.btn_settings)
         lay.addLayout(header)
 
         line = QFrame()
         line.setObjectName("hline")
         lay.addWidget(line)
+        # --- vue empilée : menu principal / paramètres (même fenêtre) ---
+        self.stacked = QStackedWidget()
+        self.stacked.setMinimumHeight(380)
+        lay.addWidget(self.stacked, 1)
+        main_page = QWidget()
+        main_page_lay = QVBoxLayout(main_page)
+        main_page_lay.setContentsMargins(0, 0, 0, 0)
+        main_page_lay.setSpacing(12)
 
         # --- carte : connexions (lien + QR côte à côte) ---
         conn = QFrame()
@@ -493,7 +550,7 @@ class MainWindow(QMainWindow):
         qr_wrap_lay.addWidget(qr_label)
         conn_row.addWidget(qr_wrap, 0, Qt.AlignTop)
         conn_lay.addLayout(conn_row)
-        lay.addWidget(conn)
+        main_page_lay.addWidget(conn)
 
         # --- carte : appareils connectés ---
         dev = QFrame()
@@ -508,7 +565,7 @@ class MainWindow(QMainWindow):
         self.dev_container.setSpacing(4)
         dev_lay.addLayout(self.dev_container)
         dev_lay.addStretch(1)
-        lay.addWidget(dev, 1)
+        main_page_lay.addWidget(dev, 1)
 
 
         # --- carte : layout actif (sélection + écrans -> panneaux) ---
@@ -531,8 +588,12 @@ class MainWindow(QMainWindow):
         self.layout_container = QVBoxLayout()
         self.layout_container.setSpacing(4)
         lay_card_lay.addLayout(self.layout_container)
-        lay.addWidget(lay_card)
+        main_page_lay.addWidget(lay_card)
         self._render_layout_main()
+        self._build_settings_page()
+        self.stacked.addWidget(main_page)
+        self.stacked.addWidget(self.settings_page)
+        self.stacked.setCurrentIndex(0)
         self.refresh_devices()
 
     def refresh_devices(self) -> None:
@@ -589,6 +650,207 @@ class MainWindow(QMainWindow):
         })
         self.refresh_devices()
         self.ctrl.notify(f"Appareil {d['ip']} ajouté aux appareils connus.")
+
+    # --- page Paramètres (même fenêtre que le menu principal) ---
+    def _build_settings_page(self) -> None:
+        page = QWidget()
+        page.setObjectName("settingsPage")
+        lay = QVBoxLayout(page)
+        lay.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        inner = QWidget()
+        inner_lay = QVBoxLayout(inner)
+        inner_lay.setContentsMargins(0, 0, 0, 8)
+        inner_lay.setSpacing(14)
+
+        # --- carte : paramètres (général + port + layout par défaut) ---
+        gen = QFrame()
+        gen.setObjectName("card")
+        gen_lay = QVBoxLayout(gen)
+        gen_lay.setContentsMargins(16, 16, 16, 16)
+        gen_lay.setSpacing(10)
+        gen_title = QLabel("PARAMÈTRES")
+        gen_title.setObjectName("cardTitle")
+        gen_lay.addWidget(gen_title)
+        self.chk_minimized = QCheckBox("Démarrer en mode minimisé (tray)")
+        self.chk_minimized.setChecked(self.ctrl.cfg.get("start_minimized", False))
+        self.chk_minimized.toggled.connect(self._set_minimized)
+        gen_lay.addWidget(self.chk_minimized)
+        port_row = QHBoxLayout()
+        port_row.addWidget(QLabel("Port :"))
+        self.port_edit = QLineEdit(str(self.ctrl.port))
+        self.port_edit.setValidator(QIntValidator(1, 65535, self.port_edit))
+        self.port_edit.setFixedWidth(90)
+        port_row.addWidget(self.port_edit)
+        btn_test = QPushButton("Tester")
+        btn_test.setFixedWidth(70)
+        btn_test.clicked.connect(self._test_port)
+        port_row.addWidget(btn_test)
+        btn_apply = QPushButton("Appliquer")
+        btn_apply.setFixedWidth(80)
+        btn_apply.clicked.connect(self._apply_port)
+        port_row.addWidget(btn_apply)
+        port_row.addStretch(1)
+        gen_lay.addLayout(port_row)
+        self.port_result = QLabel("")
+        self.port_result.setObjectName("hint")
+        gen_lay.addWidget(self.port_result)
+        lay_row = QHBoxLayout()
+        lay_row.addWidget(QLabel("Layout par défaut au démarrage :"))
+        self.cmb_layout_default = QComboBox()
+        self.cmb_layout_default.addItems(list(LAYOUTS.keys()))
+        self.cmb_layout_default.setCurrentText(self.ctrl.cfg.get("layout", "Cockpit"))
+        self.cmb_layout_default.currentTextChanged.connect(self._set_layout)
+        lay_row.addWidget(self.cmb_layout_default)
+        lay_row.addStretch(1)
+        gen_lay.addLayout(lay_row)
+        inner_lay.addWidget(gen)
+
+        # --- carte : appareils connus (suppression uniquement) ---
+        dev = QFrame()
+        dev.setObjectName("card")
+        dev_lay = QVBoxLayout(dev)
+        dev_lay.setContentsMargins(16, 16, 16, 16)
+        dev_lay.setSpacing(8)
+        dev_title = QLabel("APPAREILS CONNUS")
+        dev_title.setObjectName("cardTitle")
+        dev_lay.addWidget(dev_title)
+        hint = QLabel("Ajout depuis le menu principal (bouton « ＋ connu »).")
+        hint.setObjectName("hint")
+        dev_lay.addWidget(hint)
+        self.known_container = QVBoxLayout()
+        self.known_container.setSpacing(4)
+        dev_lay.addLayout(self.known_container)
+        dev_lay.addStretch(1)
+        inner_lay.addWidget(dev)
+
+        # --- carte : personnalisation (layout, panel, élément) ---
+        pers = QFrame()
+        pers.setObjectName("card")
+        pers_lay = QVBoxLayout(pers)
+        pers_lay.setContentsMargins(16, 16, 16, 16)
+        pers_lay.setSpacing(10)
+        pers_title = QLabel("PERSONALISATION")
+        pers_title.setObjectName("cardTitle")
+        pers_lay.addWidget(pers_title)
+        self.btn_layouts = QPushButton("Ouvrir l'éditeur de layout")
+        self.btn_layouts.setFixedHeight(34)
+        self.btn_layouts.clicked.connect(self.ctrl.open_layout_designer)
+        pers_lay.addWidget(self.btn_layouts)
+        self.btn_panels = QPushButton("Ouvrir l'éditeur de panneaux")
+        self.btn_panels.setFixedHeight(34)
+        self.btn_panels.clicked.connect(self.ctrl.open_panel_designer)
+        pers_lay.addWidget(self.btn_panels)
+        self.btn_elements = QPushButton("Ouvrir l'éditeur d'éléments")
+        self.btn_elements.setFixedHeight(34)
+        self.btn_elements.clicked.connect(self.ctrl.open_element_designer)
+        pers_lay.addWidget(self.btn_elements)
+        inner_lay.addWidget(pers)
+
+        inner_lay.addStretch(1)
+        scroll.setWidget(inner)
+        lay.addWidget(scroll)
+        self.settings_page = page
+        self._render_known_devices()
+
+    def _set_minimized(self, checked: bool) -> None:
+        self.ctrl.cfg["start_minimized"] = checked
+        save_config(self.ctrl.cfg)
+
+    def _set_layout(self, name: str) -> None:
+        self.ctrl.cfg["layout"] = name
+        save_config(self.ctrl.cfg)
+        self._render_layout_main()
+
+    def _test_port(self) -> None:
+        p = self.port_edit.text().strip()
+        if not p.isdigit() or not (1 <= int(p) <= 65535):
+            self.port_result.setText("✗ Port invalide (1-65535).")
+            self.port_result.setStyleSheet("color: #ff6b6b;")
+            return
+        if int(p) == self.ctrl.port:
+            self.port_result.setText(f"✓ Port {p} déjà actif.")
+            self.port_result.setStyleSheet("color: #50dc82;")
+            return
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.settimeout(1.0)
+            s.connect(("127.0.0.1", int(p)))
+            s.close()
+            self.port_result.setText(f"✗ Port {p} déjà utilisé.")
+            self.port_result.setStyleSheet("color: #ff6b6b;")
+        except Exception:
+            self.port_result.setText(f"✓ Port {p} disponible.")
+            self.port_result.setStyleSheet("color: #50dc82;")
+
+    def _apply_port(self) -> None:
+        p = self.port_edit.text().strip()
+        if not p.isdigit() or not (1 <= int(p) <= 65535):
+            self.port_result.setText("✗ Port invalide (1-65535).")
+            self.port_result.setStyleSheet("color: #ff6b6b;")
+            return
+        self.ctrl.port = int(p)
+        self.ctrl.cfg["port"] = int(p)
+        save_config(self.ctrl.cfg)
+        self.port_result.setText(f"✓ Port {p} appliqué (rechargé à l'ouverture).")
+        self.port_result.setStyleSheet("color: #50dc82;")
+
+    def _render_known_devices(self) -> None:
+        while self.known_container.count():
+            item = self.known_container.takeAt(0)
+            w = item.widget()
+            if w is not None:
+                w.deleteLater()
+        if not KNOWN_DEVICES:
+            empty = QLabel("Aucun appareil connu.")
+            empty.setObjectName("empty")
+            self.known_container.addWidget(empty)
+            return
+        for d in KNOWN_DEVICES:
+            row_w = QWidget()
+            row = QHBoxLayout(row_w)
+            row.setContentsMargins(0, 0, 0, 0)
+            row.setSpacing(10)
+            num = QLabel(str(d["numero"]))
+            num.setObjectName("dev")
+            num.setFixedWidth(28)
+            row.addWidget(num)
+            nom = QLabel(d["nom"])
+            nom.setObjectName("dev")
+            nom.setMinimumWidth(90)
+            row.addWidget(nom, 1)
+            fmt = QLabel(d["format"])
+            fmt.setObjectName("dev")
+            fmt.setFixedWidth(70)
+            row.addWidget(fmt)
+            taille = QLabel(d["taille"])
+            taille.setObjectName("dev")
+            taille.setFixedWidth(48)
+            row.addWidget(taille)
+            orient = QLabel(d["orientation"])
+            orient.setObjectName("dev")
+            orient.setFixedWidth(70)
+            row.addWidget(orient)
+            btn_forget = QPushButton("Oublier")
+            btn_forget.setFixedWidth(70)
+            btn_forget.clicked.connect(lambda _=False, ip=d["ip"]: self._forget_device(ip))
+            row.addWidget(btn_forget)
+            self.known_container.addWidget(row_w)
+
+    def _forget_device(self, ip: str) -> None:
+        global KNOWN_DEVICES
+        KNOWN_DEVICES = [d for d in KNOWN_DEVICES if d["ip"] != ip]
+        self._render_known_devices()
+
+    def _toggle_settings(self) -> None:
+        if self.stacked.currentIndex() == 0:
+            self.stacked.setCurrentIndex(1)
+            self.btn_settings.setText("☰")
+        else:
+            self.stacked.setCurrentIndex(0)
+            self.btn_settings.setText("⚙")
     def _render_layout_main(self, *args) -> None:
         """Rend la carte LAYOUT (n° -> nom écran -> panneaux)."""
         while self.layout_container.count():
@@ -708,8 +970,8 @@ class SettingsWindow(QMainWindow):
         btn_layouts.clicked.connect(self.ctrl.open_layout_designer)
         btn_elements = QPushButton("Ouvrir l'éditeur d'éléments")
         btn_elements.clicked.connect(self.ctrl.open_element_designer)
-        lay_pers.addWidget(btn_panels)
         lay_pers.addWidget(btn_layouts)
+        lay_pers.addWidget(btn_panels)
         lay_pers.addWidget(btn_elements)
         lay.addWidget(grp_pers)
 
@@ -952,11 +1214,13 @@ class LayoutDesignerWindow(QMainWindow):
         self._sel_screen = 0
         self._sel_rect = None
         self._mode = "place"
+        import copy
+        self._editor = copy.deepcopy(LAYOUTS.get(self._layout_name, {"ecrans": [], "rectangles": []}))
         self._build_ui()
 
     # --- données ---
     def _layout(self) -> dict:
-        return LAYOUTS.get(self._layout_name, {"ecrans": [], "rectangles": []})
+        return self._editor
 
     def _screens(self) -> list:
         return self._layout().get("ecrans", [])
@@ -1076,6 +1340,7 @@ class LayoutDesignerWindow(QMainWindow):
             it = self.screens_container.takeAt(0)
             w = it.widget()
             if w is not None:
+                w.setParent(None)
                 w.deleteLater()
         for i, ecran in enumerate(self._screens()):
             row = QHBoxLayout()
@@ -1137,6 +1402,7 @@ class LayoutDesignerWindow(QMainWindow):
             it = self.settings_lay.takeAt(0)
             w = it.widget()
             if w is not None:
+                w.setParent(None)
                 w.deleteLater()
         if self._sel_rect is not None:
             self.settings_box.setTitle("Rectangle sélectionné")
@@ -1254,10 +1520,12 @@ class LayoutDesignerWindow(QMainWindow):
         sr._rect_index = i
         sr.installEventFilter(self)
         sr.move(x, y)
+        sr.show()
         return sr
 
     def _render_preview(self):
         for child in self.preview.findChildren(QWidget):
+            child.setParent(None)
             child.deleteLater()
         rects = self._rects()
         ecrans = self._screens()
@@ -1491,7 +1759,9 @@ class LayoutDesignerWindow(QMainWindow):
     # --- layout : changer / supprimer / dupliquer / save / save as / dossier ---
     def _on_layout_changed(self, name):
         if name in LAYOUTS:
+            import copy
             self._layout_name = name
+            self._editor = copy.deepcopy(LAYOUTS.get(name, {"ecrans": [], "rectangles": []}))
             self._sel_screen = 0
             self._sel_rect = None
             self._render_screens()
@@ -1516,16 +1786,21 @@ class LayoutDesignerWindow(QMainWindow):
                                        "Nom du nouveau layout :",
                                        text=self._layout_name + " (copie)")
         if ok and nom and nom not in LAYOUTS:
-            LAYOUTS[nom] = copy.deepcopy(self._layout())
+            # duplique la version DISQUE (pas la preview de l'éditeur)
+            LAYOUTS[nom] = copy.deepcopy(LAYOUTS.get(self._layout_name, {"ecrans": [], "rectangles": []}))
+            self._persist_layouts()
             self.cmb_layout.blockSignals(True)
             self.cmb_layout.addItem(nom)
             self.cmb_layout.setCurrentText(nom)
             self.cmb_layout.blockSignals(False)
             self._layout_name = nom
+            self._editor = copy.deepcopy(LAYOUTS.get(nom, {"ecrans": [], "rectangles": []}))
             self._render_screens()
             self._render_preview()
 
     def _save(self):
+        import copy
+        LAYOUTS[self._layout_name] = copy.deepcopy(self._editor)
         self._persist_layouts()
         self.ctrl.notify(f"Layout « {self._layout_name} » enregistré.")
 
@@ -1534,7 +1809,7 @@ class LayoutDesignerWindow(QMainWindow):
         nom, ok = QInputDialog.getText(self, "Enregistrer sous", "Nom du layout :",
                                        text=self._layout_name + " (copie)")
         if ok and nom:
-            LAYOUTS[nom] = copy.deepcopy(self._layout())
+            LAYOUTS[nom] = copy.deepcopy(self._editor)
             if self.cmb_layout.findText(nom) < 0:
                 self.cmb_layout.blockSignals(True)
                 self.cmb_layout.addItem(nom)
@@ -2254,6 +2529,7 @@ def main() -> int:
     qapp.setApplicationDisplayName(APP_NAME)
     qapp.setQuitOnLastWindowClosed(False)  # fermer la page ne quitte PAS l'app
     qapp.setStyleSheet(STYLE)
+    load_data_from_disk()  # layouts/panneaux/éléments lus depuis le disque (source de vérité)
     Controller(qapp)
     return qapp.exec()
 

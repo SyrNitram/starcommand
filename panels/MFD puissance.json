@@ -1,0 +1,16 @@
+{
+  "elements": [
+    {
+      "type": "Jauge",
+      "nom": "Niveau puissance",
+      "fonction": "afficher_valeur",
+      "props": {}
+    },
+    {
+      "type": "Bouton",
+      "nom": "Réacteurs",
+      "fonction": "demarrer_moteur",
+      "props": {}
+    }
+  ]
+}

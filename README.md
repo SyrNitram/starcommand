@@ -84,3 +84,18 @@ vrai service plus tard.
   placée/grille + navigation fonctionnelle). Ajout des **designers de panneaux**
   (4B) et d'**éléments** (4C) — hiérarchie layout → écrans → panneaux →
   éléments → fonctions. Persistance JSON (layouts/panels/elements).
+- **vA.0.4 — Fixes retour vA.0.3** : lien de connexion jaune/orange, bouton
+  « ＋ connu » dans la liste des appareils détectés, preview (boutons
+  + Rectangle / Recadrer / Mode dans la zone droite, mode grille fonctionnel,
+  recadrage), persistance **un fichier par layout/panneau/élément**, arrêt du
+  service ferme la fenêtre de paramètres, listes écrans/réglages redimensionnables
+  et scrollables.
+- **vA.0.5 — Retour vA.0.4 (spec + bugs)** : **paramètres dans la même fenêtre**
+  que le menu principal (vue empilée, bouton ⚙ bascule menu/paramètres),
+  **chargement des layouts/panneaux/éléments depuis le disque à l'ouverture**
+  (le dossier est la source de vérité, seedé avec les valeurs par défaut si vide),
+  **modèle d'enregistrement** (sélectionner un layout recharge sa version disque,
+  Dupliquer copie la version disque, Enregistrer / Enregistrer sous figent la
+  preview vers le disque), correction de la superposition de l'encart réglages,
+  correction du bouton « + Rectangle », nuance orange/jaune ajoutée à la spec de
+  style, ordre des boutons PERSONALISATION (layout, panel, élément).

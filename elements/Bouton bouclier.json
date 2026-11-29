@@ -1,0 +1,5 @@
+{
+  "type": "Bouton",
+  "fonction": "augmenter_shield",
+  "props": {}
+}
