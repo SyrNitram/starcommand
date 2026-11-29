@@ -62,10 +62,54 @@ def make(size: int, on: bool, path: Path) -> None:
     print("wrote", path)
 
 
+def gear_glyph(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int, color, width: int) -> None:
+    """Engrenage monochrome : corps + dents radiales + trou central."""
+    import math
+    n = 8
+    for k in range(n):
+        a = 2 * math.pi * k / n + math.pi / n
+        x1 = cx + int(r * 0.80 * math.cos(a))
+        y1 = cy + int(r * 0.80 * math.sin(a))
+        x2 = cx + int(r * 1.12 * math.cos(a))
+        y2 = cy + int(r * 1.12 * math.sin(a))
+        d.line([x1, y1, x2, y2], fill=color, width=width)
+    d.ellipse([cx - r * 0.80, cy - r * 0.80, cx + r * 0.80, cy + r * 0.80],
+              outline=color, width=width)
+    d.ellipse([cx - r * 0.34, cy - r * 0.34, cx + r * 0.34, cy + r * 0.34],
+              outline=color, width=width)
+
+
+def folder_glyph(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int, color, width: int) -> None:
+    """Dossier monochrome : corps arrondi + onglet en haut à gauche."""
+    w = int(r * 1.9)
+    h = int(r * 1.45)
+    x0, y0 = cx - w // 2, cy - h // 2
+    body_top = y0 + int(h * 0.18)
+    d.rounded_rectangle([x0, body_top, x0 + w, y0 + h],
+                        radius=int(r * 0.14), outline=color, width=width)
+    d.line([x0, body_top, x0, y0], fill=color, width=width)
+    d.line([x0, y0, x0 + int(w * 0.42), y0], fill=color, width=width)
+    d.line([x0 + int(w * 0.42), y0, x0 + int(w * 0.55), body_top], fill=color, width=width)
+
+
+def glyph_icon(size: int, draw_fn, color, path: Path) -> None:
+    """Icône glyphe seule (fond transparent), dessinée en 4x puis réduite."""
+    scale = 4
+    S = size * scale
+    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    draw_fn(d, S // 2, S // 2, int(S * 0.34), color, max(2, int(S * 0.055)))
+    img = img.resize((size, size), Image.LANCZOS)
+    img.save(path)
+    print("wrote", path)
+
+
 def main() -> None:
     make(64, True, ASSETS / "icon_on.png")
     make(64, False, ASSETS / "icon_off.png")
     make(256, True, ASSETS / "icon_window.png")
+    glyph_icon(64, gear_glyph, ON, ASSETS / "icon_gear.png")
+    glyph_icon(64, folder_glyph, ON, ASSETS / "icon_folder.png")
 
 
 if __name__ == "__main__":
