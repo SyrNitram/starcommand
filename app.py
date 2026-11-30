@@ -1324,6 +1324,9 @@ class LayoutDesignerWindow(QMainWindow):
         import copy
         self._editor = copy.deepcopy(LAYOUTS.get(self._layout_name, {"ecrans": [], "rectangles": []}))
         self._build_ui()
+        # sync le combo avec le layout chargé (sinon il affiche le 1er item, pas le défaut)
+        if self._layout_name in LAYOUTS:
+            self.cmb_layout.setCurrentText(self._layout_name)
 
     # --- données ---
     def _layout(self) -> dict:
@@ -2135,15 +2138,16 @@ class PanelDesignerWindow(QMainWindow):
             self.container.addWidget(QLabel("(aucun élément)"))
 
     def _render_preview(self):
-        for child in self.preview_w.findChildren(QWidget):
-            child.deleteLater()
-        lay = QVBoxLayout(self.preview_w)
-        lay.setContentsMargins(12, 12, 12, 12)
-        lay.setSpacing(8)
+        lay = self.preview_w.layout()
+        if lay is None:
+            lay = QVBoxLayout(self.preview_w)
+            lay.setContentsMargins(12, 12, 12, 12)
+            lay.setSpacing(8)
+        else:
+            _clear_layout(lay)
         for e in self._elements():
             lay.addWidget(self._element_widget(e))
         lay.addStretch(1)
-
     def _element_widget(self, e) -> QWidget:
         t = e.get("type", "Label")
         w = QWidget()
