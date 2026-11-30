@@ -1143,6 +1143,95 @@ class SettingsWindow(QMainWindow):
 
 
 # --------------------------------------------------------------------------- #
+# Rendu grille d'un panneau (vue contrôle : boutons, jauges, LED)
+# --------------------------------------------------------------------------- #
+class PanelGridWidget(QWidget):
+    """Rend un panneau comme une grille de contrôle.
+
+    Chaque élément est positionné selon ses coordonnées grille (x, y, w, h)
+    stockées dans props, et rendu selon son type :
+      - button          -> QPushButton
+      - indicator/bar   -> label + jauge (QProgressBar)
+      - indicator/bool  -> label + LED
+      - autre           -> label
+    """
+
+    def __init__(self, panel: dict, cell: int = 46, parent=None):
+        super().__init__(parent)
+        self._cell = max(24, int(cell))
+        self.panel = panel
+        self._build()
+
+    def _build(self):
+        els = self.panel.get("elements", [])
+        cols = max([int(e.get("props", {}).get("x", 0)) + int(e.get("props", {}).get("w", 1)) for e in els] or [1])
+        rows = max([int(e.get("props", {}).get("y", 0)) + int(e.get("props", {}).get("h", 1)) for e in els] or [1])
+        self._cols, self._rows = cols, rows
+        c = self._cell
+        self.setFixedSize(cols * c, rows * c)
+        self.setStyleSheet("background:#0a0f14; border:1px solid #1f3a4a; border-radius:6px;")
+        for e in els:
+            p = e.get("props", {})
+            x, y = int(p.get("x", 0)), int(p.get("y", 0))
+            w, h = int(p.get("w", 1)), int(p.get("h", 1))
+            wgt = self._make_element(e)
+            wgt.setParent(self)
+            wgt.setGeometry(x * c + 3, y * c + 3, max(10, w * c - 6), max(10, h * c - 6))
+
+    def _make_element(self, e: dict) -> QWidget:
+        t = e.get("type", "")
+        kind = e.get("props", {}).get("kind", "")
+        nom = e.get("nom", "?")
+        color = e.get("props", {}).get("color") or "#35e0c8"
+        if t == "button":
+            b = QPushButton(nom)
+            b.setStyleSheet(
+                f"QPushButton {{ background:#10161d; color:#cfe3e8; border:1px solid {color}; "
+                f"border-radius:4px; font-weight:700; font-size:11px; }}"
+                f"QPushButton:hover {{ background:#1f3a4a; }}"
+            )
+            return b
+        if t == "indicator" and kind == "bar":
+            w = QWidget()
+            w.setStyleSheet("background:#0d131a; border:1px solid #1f3a4a; border-radius:4px;")
+            lay = QVBoxLayout(w)
+            lay.setContentsMargins(6, 4, 6, 4)
+            lay.setSpacing(2)
+            lbl = QLabel(nom)
+            lbl.setStyleSheet("color:#7fd6c4; font-size:10px; font-weight:700;")
+            lay.addWidget(lbl)
+            bar = QProgressBar()
+            bar.setValue(65)
+            bar.setFixedHeight(12)
+            bar.setTextVisible(False)
+            bar.setStyleSheet(
+                f"QProgressBar {{ background:#0a0f14; border:none; border-radius:2px; }}"
+                f"QProgressBar::chunk {{ background:{color}; border-radius:2px; }}"
+            )
+            lay.addWidget(bar)
+            return w
+        if t == "indicator" and kind == "bool":
+            w = QWidget()
+            w.setStyleSheet("background:#0d131a; border:1px solid #1f3a4a; border-radius:4px;")
+            lay = QVBoxLayout(w)
+            lay.setContentsMargins(6, 4, 6, 4)
+            lay.setSpacing(2)
+            lbl = QLabel(nom)
+            lbl.setStyleSheet("color:#7fd6c4; font-size:10px; font-weight:700;")
+            lay.addWidget(lbl)
+            led = QLabel("●")
+            led.setStyleSheet(f"color:{color}; font-size:16px;")
+            lay.addWidget(led)
+            return w
+        # défaut : label
+        w = QWidget()
+        w.setStyleSheet("background:#0d131a; border:1px solid #1f3a4a; border-radius:4px;")
+        lay = QVBoxLayout(w)
+        lay.setContentsMargins(6, 4, 6, 4)
+        lay.addWidget(QLabel(nom))
+        return w
+
+# --------------------------------------------------------------------------- #
 # Designer de layout (point 4A)
 # --------------------------------------------------------------------------- #
 class ScreenRect(QFrame):
@@ -1183,13 +1272,11 @@ class ScreenRect(QFrame):
         lay.setContentsMargins(max(2, int(6 * s)), max(2, int(6 * s)), max(2, int(6 * s)), max(2, int(6 * s)))
         lay.setSpacing(max(1, int(3 * s)))
         self.band = self._build_band()
-        self.panel_view = QLabel()
+        self.panel_view = QWidget()
         self.panel_view.setObjectName("panelView")
         self.panel_view.setAttribute(Qt.WA_TransparentForMouseEvents, True)
-        self.panel_view.setAlignment(Qt.AlignTop | Qt.AlignLeft)
-        pf = self.panel_view.font()
-        pf.setPointSize(max(7, int(11 * self._cscale * self._zoom)))
-        self.panel_view.setFont(pf)
+        self._pv_lay = QVBoxLayout(self.panel_view)
+        self._pv_lay.setContentsMargins(0, 0, 0, 0)
         self._update_panel_view()
         pos = self.ecran.get("bande", {}).get("position", "haut")
         if pos == "haut":
@@ -1266,15 +1353,15 @@ class ScreenRect(QFrame):
 
     def _update_panel_view(self):
         panneaux = self.ecran.get("panneaux", [])
+        _clear_layout(self._pv_lay)
         if not panneaux:
-            self.panel_view.setText("(aucun panneau)")
+            self._pv_lay.addWidget(QLabel("(aucun panneau)"))
             return
         p = panneaux[self._cur_panel]
-        els = PANELS.get(p, {}).get("elements", [])
-        lignes = [f"▸ {p}"]
-        for e in els[:4]:
-            lignes.append(f"   · {e.get('type', '?')} : {e.get('nom', '?')}")
-        self.panel_view.setText("\n".join(lignes))
+        panel = PANELS.get(p, {})
+        grid = PanelGridWidget(panel, cell=15)
+        self._pv_lay.addWidget(grid, 0, Qt.AlignTop)
+        self._pv_lay.addStretch(1)
 
     def mousePressEvent(self, event):
         if getattr(self, "_grid_mode", False):
@@ -2145,8 +2232,9 @@ class PanelDesignerWindow(QMainWindow):
             lay.setSpacing(8)
         else:
             _clear_layout(lay)
-        for e in self._elements():
-            lay.addWidget(self._element_widget(e))
+        # rendu grille (vue contrôle : boutons, jauges, LED)
+        grid = PanelGridWidget(self._panel(), cell=46)
+        lay.addWidget(grid, 0, Qt.AlignTop)
         lay.addStretch(1)
     def _element_widget(self, e) -> QWidget:
         t = e.get("type", "Label")
