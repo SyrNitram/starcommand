@@ -1313,7 +1313,8 @@ class LayoutDesignerWindow(QMainWindow):
         self.setWindowIcon(QIcon(str(assets_dir() / "icon_window.png")))
         self.resize(1200, 760)
         self.setMinimumSize(980, 620)
-        self._layout_name = list(LAYOUTS.keys())[0]
+        _def_layout = load_config().get("layout")
+        self._layout_name = _def_layout if _def_layout in LAYOUTS else (list(LAYOUTS.keys())[0] if LAYOUTS else "")
         self._sel_screen = 0
         self._sel_rect = None
         self._mode = "place"

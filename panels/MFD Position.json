@@ -1,0 +1,100 @@
+{
+  "elements": [
+    {
+      "type": "indicator",
+      "nom": "POSITION",
+      "fonction": "actor.location",
+      "props": {
+        "kind": "value",
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "JURIDICTION",
+      "fonction": "actor.jurisdiction",
+      "props": {
+        "kind": "value",
+        "x": 0,
+        "y": 1,
+        "w": 4,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "ARMISTICE",
+      "fonction": "actor.armistice",
+      "props": {
+        "kind": "value",
+        "x": 4,
+        "y": 1,
+        "w": 4,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "CONTRAT",
+      "fonction": "actor.contract_title",
+      "props": {
+        "kind": "value",
+        "x": 0,
+        "y": 2,
+        "w": 4,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#81c784"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "PROGRESSION",
+      "fonction": "actor.contract_progress",
+      "props": {
+        "kind": "value",
+        "x": 4,
+        "y": 2,
+        "w": 4,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#81c784"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "OBJECTIF",
+      "fonction": "actor.contract_objective",
+      "props": {
+        "kind": "value",
+        "x": 0,
+        "y": 3,
+        "w": 8,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#4fc3f7"
+      }
+    }
+  ]
+}

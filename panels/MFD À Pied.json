@@ -1,0 +1,292 @@
+{
+  "elements": [
+    {
+      "type": "indicator",
+      "nom": "SANTÉ",
+      "fonction": "actor.health",
+      "props": {
+        "kind": "bar",
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 1,
+        "min": 0,
+        "max": 100,
+        "unit": "",
+        "color": "#81c784"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "OXYGÈNE",
+      "fonction": "actor.oxygen",
+      "props": {
+        "kind": "bar",
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 1,
+        "min": 0,
+        "max": 100,
+        "unit": "",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "PULS.",
+      "fonction": "actor.heart_rate",
+      "props": {
+        "kind": "value",
+        "x": 0,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": " bpm",
+        "color": "#e57373"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "TEMP",
+      "fonction": "actor.body_temp",
+      "props": {
+        "kind": "value",
+        "x": 2,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": " °C",
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "GRAV.",
+      "fonction": "actor.gravity",
+      "props": {
+        "kind": "value",
+        "x": 4,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": " g",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "PRES.",
+      "fonction": "actor.pressure",
+      "props": {
+        "kind": "value",
+        "x": 6,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": " kPa",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "TEMP EXT",
+      "fonction": "actor.env_temp",
+      "props": {
+        "kind": "value",
+        "x": 0,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": " °C",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "RADIATION",
+      "fonction": "actor.radiation",
+      "props": {
+        "kind": "value",
+        "x": 2,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#e57373"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "AIR",
+      "fonction": "actor.breathable",
+      "props": {
+        "kind": "bool",
+        "x": 4,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#81c784"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "DÉPLAC.",
+      "fonction": "actor.locomotion",
+      "props": {
+        "kind": "value",
+        "x": 6,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "FAIM",
+      "fonction": "actor.hunger",
+      "props": {
+        "kind": "bar",
+        "x": 0,
+        "y": 3,
+        "w": 2,
+        "h": 1,
+        "min": 0,
+        "max": 100,
+        "unit": "",
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "SOIF",
+      "fonction": "actor.thirst",
+      "props": {
+        "kind": "bar",
+        "x": 2,
+        "y": 3,
+        "w": 2,
+        "h": 1,
+        "min": 0,
+        "max": 100,
+        "unit": "",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "INTOX.",
+      "fonction": "actor.intoxication",
+      "props": {
+        "kind": "value",
+        "x": 4,
+        "y": 3,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#e57373"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "RÔLE",
+      "fonction": "actor.crew_role",
+      "props": {
+        "kind": "value",
+        "x": 6,
+        "y": 3,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "PTT",
+      "fonction": "",
+      "props": {
+        "kind": null,
+        "x": 0,
+        "y": 4,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#e57373"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "CAPTURE",
+      "fonction": "",
+      "props": {
+        "kind": null,
+        "x": 2,
+        "y": 4,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#81c784"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "FOCUS",
+      "fonction": "",
+      "props": {
+        "kind": null,
+        "x": 4,
+        "y": 4,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "HEADTRK",
+      "fonction": "",
+      "props": {
+        "kind": null,
+        "x": 6,
+        "y": 4,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#4fc3f7"
+      }
+    }
+  ]
+}
