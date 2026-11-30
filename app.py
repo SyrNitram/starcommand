@@ -54,7 +54,7 @@ from PySide6.QtWidgets import (
 
 APP_NAME = "StarCommand"
 SUBTITLE = "mock-up · étape 2 — menu principal"
-VERSION = "A.0.6"
+VERSION = "A.0.7"
 PORT = 8090
 SINGLE_MUTEX = "StarCommand_SingleInstance_Mutex"
 SINGLE_SERVER = "StarCommand_instance"
@@ -395,6 +395,11 @@ def _clear_layout(lay) -> None:
             w.hide()
             w.setParent(None)
             w.deleteLater()
+        else:
+            sub = it.layout()
+            if sub is not None:
+                _clear_layout(sub)
+                sub.deleteLater()
 
 def start_connection_server(port: int = PORT):
     try:
@@ -449,7 +454,9 @@ QMenu { background: #10161d; border: 1px solid #1f2a35; }
 QMenu::item { padding: 6px 20px; }
 QMenu::item:selected { background: #16222c; }
 QMenu::separator { height: 1px; background: #1c2530; margin: 4px 8px; }
-QCheckBox { color: #cfe3e8; padding: 3px 0px; }
+QCheckBox { color: #cfe3e8; padding: 6px 0px; }
+QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid #35e0c8; border-radius: 3px; background: #0d131a; }
+QCheckBox::indicator:checked { background: #35e0c8; }
 QGroupBox { color: #cfe3e8; font-weight: 600; border: 1px solid #1f2a35; border-radius: 8px; margin-top: 12px; padding-top: 10px; background: #10161d; }
 QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 10px; padding: 0 4px; color: #35e0c8; background: #10161d; }
 QScrollArea { background: #0d131a; border: none; }
@@ -481,7 +488,7 @@ class MainWindow(QMainWindow):
         self.ctrl = controller
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(QIcon(str(assets_dir() / "icon_window.png")))
-        self.resize(520, 640)
+        self.resize(520, 700)
         self.setMinimumSize(460, 560)
         self._build_ui()
 
@@ -649,9 +656,12 @@ class MainWindow(QMainWindow):
             info = QLabel(f"{d['w']}×{d['h']} · {d['o']}")
             info.setObjectName("dev")
             row.addWidget(info)
-            btn_save_dev = QPushButton("＋ connu")
-            btn_save_dev.setFixedWidth(80)
-            btn_save_dev.setToolTip("Ajouter aux appareils connus")
+            btn_save_dev = QPushButton()
+            btn_save_dev.setObjectName("btnIcon")
+            btn_save_dev.setIcon(QIcon(str(assets_dir() / "icon_floppy.png")))
+            btn_save_dev.setIconSize(QSize(18, 18))
+            btn_save_dev.setFixedWidth(36)
+            btn_save_dev.setToolTip("Enregistrer l'appareil dans les appareils connus")
             btn_save_dev.clicked.connect(lambda _=False, d=d: self._save_device(d))
             row.addWidget(btn_save_dev)
             self.dev_container.addWidget(row_w)
@@ -670,6 +680,7 @@ class MainWindow(QMainWindow):
             "format": f"{d['w']}×{d['h']}",
         })
         self.refresh_devices()
+        self._render_known_devices()
         self.ctrl.notify(f"Appareil {d['ip']} ajouté aux appareils connus.")
 
     # --- page Paramètres (même fenêtre que le menu principal) ---
@@ -717,6 +728,7 @@ class MainWindow(QMainWindow):
         gen_lay.addLayout(port_row)
         self.port_result = QLabel("")
         self.port_result.setObjectName("hint")
+        self.port_result.setText(f"Port en cours : {self.ctrl.port}")
         gen_lay.addWidget(self.port_result)
         lay_row = QHBoxLayout()
         lay_row.addWidget(QLabel("Layout par défaut au démarrage :"))
@@ -756,18 +768,17 @@ class MainWindow(QMainWindow):
         pers_title = QLabel("PERSONALISATION")
         pers_title.setObjectName("cardTitle")
         pers_lay.addWidget(pers_title)
-        self.btn_layouts = QPushButton("Ouvrir l'éditeur de layout")
-        self.btn_layouts.setFixedHeight(34)
+        btn_row = QHBoxLayout()
+        self.btn_layouts = QPushButton("Éditeur layout")
         self.btn_layouts.clicked.connect(self.ctrl.open_layout_designer)
-        pers_lay.addWidget(self.btn_layouts)
-        self.btn_panels = QPushButton("Ouvrir l'éditeur de panneaux")
-        self.btn_panels.setFixedHeight(34)
+        btn_row.addWidget(self.btn_layouts)
+        self.btn_panels = QPushButton("Éditeur panneaux")
         self.btn_panels.clicked.connect(self.ctrl.open_panel_designer)
-        pers_lay.addWidget(self.btn_panels)
-        self.btn_elements = QPushButton("Ouvrir l'éditeur d'éléments")
-        self.btn_elements.setFixedHeight(34)
+        btn_row.addWidget(self.btn_panels)
+        self.btn_elements = QPushButton("Éditeur éléments")
         self.btn_elements.clicked.connect(self.ctrl.open_element_designer)
-        pers_lay.addWidget(self.btn_elements)
+        btn_row.addWidget(self.btn_elements)
+        pers_lay.addLayout(btn_row)
         inner_lay.addWidget(pers)
 
         inner_lay.addStretch(1)
@@ -1145,6 +1156,7 @@ class ScreenRect(QFrame):
         self._drag = None
         self._cur_panel = 0
         self._scale = max(0.3, min(3.0, scale))
+        self._cscale = max(0.4, float(self.rect.get("pouce", 27) or 27) / 27.0)
         self._zoom = 1.0
         self._pan = QPoint(0, 0)
         self._compute_size(scale)
@@ -1156,7 +1168,7 @@ class ScreenRect(QFrame):
             rw, rh = (float(x) for x in ratio.split(":"))
         except Exception:
             rw, rh = 16.0, 9.0
-        px_per_inch = 3.4 * scale
+        px_per_inch = 34.0 * scale
         w = pouce * px_per_inch
         h = w * (rh / rw) if rw else w
         if self.rect.get("orientation") == "portrait":
@@ -1176,7 +1188,7 @@ class ScreenRect(QFrame):
         self.panel_view.setAttribute(Qt.WA_TransparentForMouseEvents, True)
         self.panel_view.setAlignment(Qt.AlignTop | Qt.AlignLeft)
         pf = self.panel_view.font()
-        pf.setPointSize(max(7, int(11 * s)))
+        pf.setPointSize(max(7, int(11 * self._cscale * self._zoom)))
         self.panel_view.setFont(pf)
         self._update_panel_view()
         pos = self.ecran.get("bande", {}).get("position", "haut")
@@ -1209,27 +1221,35 @@ class ScreenRect(QFrame):
         onglets_nom = self.ecran.get("bande", {}).get("onglets_nom", True)
         panneaux = self.ecran.get("panneaux", [])
         self._tabs = []
-        if fleches in ("extrémités", "début"):
-            h.addWidget(self._arrow("▲" if vertical else "◀"))
+        cs = self._cscale * self._zoom
+        n_start = 2 if fleches == "début" else (1 if fleches == "extrémités" else 0)
+        for _ in range(n_start):
+            h.addWidget(self._arrow("▲" if vertical else "◀", cs))
+        tabs_w = QWidget()
+        tl = QHBoxLayout(tabs_w)
+        tl.setContentsMargins(0, 0, 0, 0)
+        tl.setSpacing(2)
         for i, p in enumerate(panneaux):
             tab = QPushButton(p if onglets_nom else "▪")
             tab.setObjectName("tab")
-            tab.setFixedHeight(max(12, int(22 * self._scale)))
+            tab.setFixedHeight(max(12, int(22 * cs)))
             tf = tab.font()
-            tf.setPointSize(max(7, int(10 * self._scale)))
+            tf.setPointSize(max(6, int(10 * cs)))
             tab.setFont(tf)
             tab.clicked.connect(lambda _=False, i=i: self._go_panel(i))
-            h.addWidget(tab)
+            tl.addWidget(tab)
             self._tabs.append(tab)
-        if fleches in ("extrémités", "fin"):
-            h.addWidget(self._arrow("▼" if vertical else "▶"))
-        h.addStretch(1)
+        tl.addStretch(1)
+        h.addWidget(tabs_w, 1)
+        n_end = 2 if fleches == "fin" else (1 if fleches == "extrémités" else 0)
+        for _ in range(n_end):
+            h.addWidget(self._arrow("▼" if vertical else "▶", cs))
         return w
 
-    def _arrow(self, txt: str) -> QPushButton:
+    def _arrow(self, txt: str, cs: float = 1.0) -> QPushButton:
         b = QPushButton(txt)
         b.setObjectName("arrow")
-        sz = max(14, int(22 * self._scale))
+        sz = max(14, int(22 * cs))
         b.setFixedSize(sz, sz)
         if txt in ("◀", "▲"):
             b.clicked.connect(lambda _=False: self._go_panel(self._cur_panel - 1))
@@ -1257,6 +1277,8 @@ class ScreenRect(QFrame):
         self.panel_view.setText("\n".join(lignes))
 
     def mousePressEvent(self, event):
+        if getattr(self, "_grid_mode", False):
+            return
         if event.button() == Qt.LeftButton:
             self._drag = event.globalPosition().toPoint()
             self._orig_pos = self.pos()
@@ -1297,6 +1319,7 @@ class LayoutDesignerWindow(QMainWindow):
         self._mode = "place"
         self._zoom = 1.0
         self._pan = QPoint(10, 10)
+        self._panning = None
         import copy
         self._editor = copy.deepcopy(LAYOUTS.get(self._layout_name, {"ecrans": [], "rectangles": []}))
         self._build_ui()
@@ -1602,7 +1625,7 @@ class LayoutDesignerWindow(QMainWindow):
         self.settings_lay.addLayout(r4)
 
     # --- rendu : preview (droite) ---
-    def _make_rect(self, i, r, ecrans) -> ScreenRect:
+    def _make_rect(self, i, r, ecrans, grid_pos=None) -> ScreenRect:
         num = r.get("num_ecran", 1)
         ecran = next((e for e in ecrans if e.get("num") == num), None)
         if ecran is None:
@@ -1611,9 +1634,16 @@ class LayoutDesignerWindow(QMainWindow):
         sr._rect_index = i
         sr._zoom = self._zoom
         sr._pan = self._pan
+        sr._grid_mode = grid_pos is not None
         sr.installEventFilter(self)
-        sr.move(int(r.get("x", 20) * self._zoom + self._pan.x()),
-                int(r.get("y", 20) * self._zoom + self._pan.y()))
+        if grid_pos is not None:
+            gx, gy = grid_pos[i]
+        else:
+            gx, gy = r.get("x", 20), r.get("y", 20)
+        sr.move(int(gx * self._zoom + self._pan.x()),
+                int(gy * self._zoom + self._pan.y()))
+        if i == self._sel_rect:
+            sr.setStyleSheet("QFrame#screenRect { border: 3px solid #ffce54; }")
         sr.show()
         return sr
 
@@ -1626,21 +1656,23 @@ class LayoutDesignerWindow(QMainWindow):
             rw, rh = (float(v) for v in ratio.split(":"))
         except Exception:
             rw, rh = 16.0, 9.0
-        w = pouce * 3.4
+        w = pouce * 34.0
         h = w * (rh / rw) if rw else w
         if r.get("orientation") == "portrait":
             w, h = h, w
         return w, h
 
-    def _fit_zoom(self, rects):
+    def _fit_zoom(self, rects, grid_pos=None):
         """Zoom + pan pour que tous les rectangles soient visibles."""
         if not rects:
             self._zoom, self._pan = 1.0, QPoint(10, 10)
             return
-        minx = min(r.get("x", 20) for r in rects)
-        miny = min(r.get("y", 20) for r in rects)
-        maxx = max(r.get("x", 20) + self._logical_size(r)[0] for r in rects)
-        maxy = max(r.get("y", 20) + self._logical_size(r)[1] for r in rects)
+        def _pos(i, r):
+            return grid_pos[i] if grid_pos is not None else (r.get("x", 20), r.get("y", 20))
+        minx = min(_pos(i, r)[0] for i, r in enumerate(rects))
+        miny = min(_pos(i, r)[1] for i, r in enumerate(rects))
+        maxx = max(_pos(i, r)[0] + self._logical_size(r)[0] for i, r in enumerate(rects))
+        maxy = max(_pos(i, r)[1] + self._logical_size(r)[1] for i, r in enumerate(rects))
         cw = max(1.0, maxx - minx)
         ch = max(1.0, maxy - miny)
         avail_w = max(100.0, float(self.preview.width()) - 24)
@@ -1670,34 +1702,51 @@ class LayoutDesignerWindow(QMainWindow):
     def _render_preview(self, autofit: bool = False):
         rects = self._rects()
         ecrans = self._screens()
+        grid_pos = None
         if self._mode == "grille":
-            self._grid_positions(rects)
+            grid_pos = self._grid_positions(rects)
             autofit = True
         if autofit:
-            self._fit_zoom(rects)
+            self._fit_zoom(rects, grid_pos)
         self._update_zoom_label()
         for child in self.preview.findChildren(QWidget):
             child.hide()
             child.setParent(None)
             child.deleteLater()
         for i, r in enumerate(rects):
-            self._make_rect(i, r, ecrans)
+            self._make_rect(i, r, ecrans, grid_pos)
         self.preview.update()
     def _grid_positions(self, rects):
         """Positions (x, y) en coordonnées logiques — grille 2 colonnes."""
+        pos = {}
         x, y, row_h, col = 10, 10, 0.0, 0
-        for r in rects:
+        for i, r in enumerate(rects):
             w, h = self._logical_size(r)
-            if col == 1:
-                x, y, col = 10, y + row_h + 10, 0
-            r["x"], r["y"] = round(x, 1), round(y, 1)
+            pos[i] = (round(x, 1), round(y, 1))
             x += w + 10
             col += 1
             row_h = max(row_h, h)
+            if col == 2:
+                x, y, col = 10, y + row_h + 10, 0
+                row_h = 0.0
+        return pos
     def eventFilter(self, obj, event):
         if event.type() == QEvent.Wheel and obj is self.preview:
             self._zoom_at(event.position().toPoint(),
                           1.25 if event.angleDelta().y() > 0 else 1 / 1.25)
+            return True
+        # pan : clic droit ou molette centrale (vA.0.7)
+        if event.type() == QEvent.MouseButtonPress and event.button() in (Qt.MiddleButton, Qt.RightButton):
+            self._panning = event.globalPosition().toPoint()
+            return True
+        if self._panning is not None and event.type() == QEvent.MouseMove:
+            delta = event.globalPosition().toPoint() - self._panning
+            self._panning = event.globalPosition().toPoint()
+            self._pan = self._pan + QPoint(delta.x(), delta.y())
+            self._render_preview()
+            return True
+        if event.type() == QEvent.MouseButtonRelease and self._panning is not None:
+            self._panning = None
             return True
         if event.type() == QEvent.MouseButtonPress:
             if getattr(obj, "_rect_index", None) is not None:
@@ -1705,11 +1754,13 @@ class LayoutDesignerWindow(QMainWindow):
                 self._sel_screen = -1
                 self._render_screens()
                 self._render_settings()
+                self._update_rect_highlight()
             elif getattr(obj, "_screen_index", None) is not None:
                 self._sel_screen = obj._screen_index
                 self._sel_rect = None
                 self._render_screens()
                 self._render_settings()
+                self._update_rect_highlight()
         return super().eventFilter(obj, event)
 
     # --- actions : écrans ---
@@ -1739,7 +1790,7 @@ class LayoutDesignerWindow(QMainWindow):
         if 0 <= i < len(ecrans):
             src = ecrans[i]
             num = max([e.get("num", 0) for e in ecrans], default=0) + 1
-            ecrans.append({"num": num, "nom": src.get("nom", "") + " (copie)",
+            ecrans.append({"num": num, "nom": src.get("nom", "") + " _copie",
                            "bande": copy.deepcopy(src.get("bande", _bande())),
                            "panneaux": list(src.get("panneaux", []))})
             self._render_screens()
@@ -1805,7 +1856,7 @@ class LayoutDesignerWindow(QMainWindow):
             rects.append(copy.deepcopy(src))
             rects[-1]["x"] = src.get("x", 20) + 30
             rects[-1]["y"] = src.get("y", 20) + 30
-            rects[-1]["nom"] = src.get("nom", "") + " (copie)"
+            rects[-1]["nom"] = src.get("nom", "") + " _copie"
             self._sel_rect = len(rects) - 1
             self._render_settings()
             self._render_preview(autofit=True)
@@ -1864,6 +1915,15 @@ class LayoutDesignerWindow(QMainWindow):
         """Recadrer : ajuste la vue (zoom + pan) sur tous les rectangles,
         sans les déplacer (vA.0.6)."""
         self._render_preview(autofit=True)
+
+    def _update_rect_highlight(self):
+        """Met en surbrillance le rectangle dont le menu de réglage est actif (vA.0.7)."""
+        for w in self.preview.findChildren(ScreenRect):
+            idx = getattr(w, "_rect_index", None)
+            if idx == self._sel_rect:
+                w.setStyleSheet("QFrame#screenRect { border: 3px solid #ffce54; }")
+            else:
+                w.setStyleSheet("")
     # --- layout : changer / supprimer / dupliquer / save / save as / dossier ---
     def _on_layout_changed(self, name):
         if name in LAYOUTS:
@@ -1892,7 +1952,7 @@ class LayoutDesignerWindow(QMainWindow):
         import copy
         nom, ok = QInputDialog.getText(self, "Dupliquer le layout",
                                        "Nom du nouveau layout :",
-                                       text=self._layout_name + " (copie)")
+                                       text=self._layout_name + " _copie")
         if ok and nom and nom not in LAYOUTS:
             # duplique la version DISQUE (pas la preview de l'éditeur)
             LAYOUTS[nom] = copy.deepcopy(LAYOUTS.get(self._layout_name, {"ecrans": [], "rectangles": []}))
@@ -1917,7 +1977,7 @@ class LayoutDesignerWindow(QMainWindow):
     def _save_as(self):
         import copy
         nom, ok = QInputDialog.getText(self, "Enregistrer sous", "Nom du layout :",
-                                       text=self._layout_name + " (copie)")
+                                       text=self._layout_name + " _copie")
         if ok and nom:
             LAYOUTS[nom] = copy.deepcopy(self._editor)
             if self.cmb_layout.findText(nom) < 0:

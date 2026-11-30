@@ -92,6 +92,25 @@ def folder_glyph(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int, color, width:
     d.line([x0 + int(w * 0.42), y0, x0 + int(w * 0.55), body_top], fill=color, width=width)
 
 
+
+def floppy_glyph(d, cx, cy, r, color, width):
+    """Disquette monochrome : carré + encoche coin + volet métallique + étiquette."""
+    w = int(r * 2.0)
+    h = int(r * 2.0)
+    x0, y0 = cx - w // 2, cy - h // 2
+    x1, y1 = x0 + w, y0 + h
+    notch = int(w * 0.25)
+    d.line([x0, y0, x1 - notch, y0], fill=color, width=width)
+    d.line([x1 - notch, y0, x1, y0 + notch], fill=color, width=width)
+    d.line([x1, y0 + notch, x1, y1], fill=color, width=width)
+    d.line([x1, y1, x0, y1], fill=color, width=width)
+    d.line([x0, y1, x0, y0], fill=color, width=width)
+    vw = int(w * 0.46)
+    vx0 = x0 + int(w * 0.27)
+    d.rectangle([vx0, y0 + int(h * 0.10), vx0 + vw, y0 + int(h * 0.45)], outline=color, width=width)
+    d.line([x0 + int(w * 0.20), y0 + int(h * 0.62), x1 - int(w * 0.20), y0 + int(h * 0.62)], fill=color, width=width)
+    d.line([x0 + int(w * 0.20), y0 + int(h * 0.82), x1 - int(w * 0.20), y0 + int(h * 0.82)], fill=color, width=width)
+
 def glyph_icon(size: int, draw_fn, color, path: Path) -> None:
     """Icône glyphe seule (fond transparent), dessinée en 4x puis réduite."""
     scale = 4
@@ -110,6 +129,7 @@ def main() -> None:
     make(256, True, ASSETS / "icon_window.png")
     glyph_icon(64, gear_glyph, ON, ASSETS / "icon_gear.png")
     glyph_icon(64, folder_glyph, ON, ASSETS / "icon_folder.png")
+    glyph_icon(64, floppy_glyph, ON, ASSETS / "icon_floppy.png")
 
 
 if __name__ == "__main__":
