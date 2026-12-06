@@ -183,6 +183,16 @@ def data_dir() -> Path:
     return base
 
 
+def bundled_data_dir(name: str):
+    """Dossier de données par défaut embarqué dans le build PyInstaller
+    (layouts/panels/elements copiés à la construction). None si absent."""
+    if _frozen():
+        base = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
+        p = base / name
+        return p if p.is_dir() else None
+    return None
+
+
 def _load_dict_from_dir(d: Path) -> dict:
     """Charge un dictionnaire depuis un dossier de fichiers JSON (clé = nom du fichier)."""
     data = {}
@@ -211,24 +221,23 @@ def load_data_from_disk() -> None:
     """Charge layouts/panneaux/éléments depuis le disque (source de vérité).
     Si un dossier est vide, il est seedé avec les valeurs par défaut."""
     global LAYOUTS, PANELS, ELEMENTS
-    d = data_dir() / "layouts"
-    loaded = _load_dict_from_dir(d)
-    if loaded:
-        LAYOUTS = loaded
-    else:
-        _persist_dict(LAYOUTS, d)
-    d = data_dir() / "panels"
-    loaded = _load_dict_from_dir(d)
-    if loaded:
-        PANELS = loaded
-    else:
-        _persist_dict(PANELS, d)
-    d = data_dir() / "elements"
-    loaded = _load_dict_from_dir(d)
-    if loaded:
-        ELEMENTS = loaded
-    else:
-        _persist_dict(ELEMENTS, d)
+    for name, target in (("layouts", "LAYOUTS"), ("panels", "PANELS"), ("elements", "ELEMENTS")):
+        d = data_dir() / name
+        loaded = _load_dict_from_dir(d)
+        if not loaded:
+            b = bundled_data_dir(name)
+            if b:
+                loaded = _load_dict_from_dir(b)
+        if loaded:
+            if target == "LAYOUTS":
+                LAYOUTS = loaded
+            elif target == "PANELS":
+                PANELS = loaded
+            else:
+                ELEMENTS = loaded
+            _persist_dict(loaded, d)
+        else:
+            _persist_dict({"LAYOUTS": LAYOUTS, "PANELS": PANELS, "ELEMENTS": ELEMENTS}[target], d)
 
 
 CONFIG_PATH = data_dir() / "config.json"
@@ -2793,11 +2802,6 @@ class Controller:
         # actions envoyées depuis la page compagnon (web / 2e écran)
         set_action_hook(self._on_deck_action)
 
-    def _on_deck_action(self, act: dict) -> None:
-        """Bouton pressé depuis le deck web : rebond visuel + notif tray."""
-        el = act.get("element", "?")
-        pan = act.get("panel", "?")
-        self.notify(f"Deck {act.get('ip', '?')} : {pan} › {el}")
         # rafraîchir la liste des appareils connectés périodiquement
         self._timer = QTimer(self.qapp)
         self._timer.timeout.connect(self.window.refresh_devices)
@@ -2807,6 +2811,13 @@ class Controller:
             self.window.hide()
         else:
             self.window.show()
+
+    def _on_deck_action(self, act: dict) -> None:
+        """Bouton pressé depuis le deck web : notif tray (retour visuel
+        côté téléphone géré par la page elle-même)."""
+        el = act.get("element", "?")
+        pan = act.get("panel", "?")
+        self.notify(f"Deck {act.get('ip', '?')} : {pan} › {el}")
 
     # --- instance unique : serveur local (un 2e clic -> afficher) ---
     def _build_single_instance_server(self) -> None:

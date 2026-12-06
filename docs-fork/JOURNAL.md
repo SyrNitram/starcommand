@@ -99,3 +99,23 @@ Au démarrage de séance, toute lecture d'image faisait planter le tour
   état `:checked` des boutons stylé ; données des layouts corrigées
   (écrans côte à côte au lieu de superposés).
 - `build_exe.bat` : nom StarCommandFork, `--add-data "web;web"`, python du venv.
+
+---
+
+## F.1.3 — Build onedir vérifié + bug de structure corrigé — 2026-12-07
+
+**Bug grave introduit en F.1.2 et corrigé :** mon édition « set_action_hook » avait
+placé la fin de `Controller.__init__` (timer + `window.show()`) *à l'intérieur* de
+`_on_deck_action` → la fenêtre n'était jamais affichée dans le build. Corrigé,
+harness relancé (tous les checks OK).
+
+**Build :**
+- `build_exe.bat` : `-> ` non échappé dans l'écho final faisait rediriger le texte
+  **dans** l exe (17 octets). Corrigé (`-^>` comme l'original) + `--clean`.
+- Designs du fork embarqués comme données par défaut : `--add-data layouts/panels/elements`
+  + `bundled_data_dir()` ; au premier lancement l'exe seedé depuis le repo (plus les
+  vieux défauts codés en dur).
+- Exe vérifié en conditions réelles : fenêtre + tray + API 8091 + page deck ;
+  capture `01_built_exe.png`.
+- Note test : l'instance de dev et l'exe partagent le mutex du fork → tuer l'une
+  avant de tester l'autre (instance unique = comportement voulu).
