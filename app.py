@@ -157,7 +157,7 @@ LAYOUTS = {
 KNOWN_DEVICES = [
     {"ip": "192.168.1.50", "nom": "Pixel 8", "orientation": "portrait", "numero": 1, "taille": '6,1"', "format": "1080×2400"},
     {"ip": "192.168.1.51", "nom": "Galaxy Tab", "orientation": "portrait", "numero": 2, "taille": '11"', "format": "1600×2560"},
-    {"ip": "192.168.1.61", "nom": "Écran PC", "orientation": "landscape", "numero": 2, "taille": '27"', "format": "2560×1440"},
+    {"ip": "192.168.1.61", "nom": "Écran PC", "orientation": "landscape", "numero": 3, "taille": '27"', "format": "2560×1440"},
 ]
 
 
@@ -751,6 +751,7 @@ class MainWindow(QMainWindow):
             btn_save_dev.clicked.connect(lambda _=False, d=d: self._save_device(d))
             row.addWidget(btn_save_dev)
             self.dev_container.addWidget(row_w)
+        self.dev_container.addStretch(1)
 
     def _save_device(self, d: dict) -> None:
         """Ajoute un appareil détecté aux appareils connus (point 2)."""
@@ -836,7 +837,7 @@ class MainWindow(QMainWindow):
         dev_title = QLabel("APPAREILS CONNUS")
         dev_title.setObjectName("cardTitle")
         dev_lay.addWidget(dev_title)
-        hint = QLabel("Ajout depuis le menu principal (bouton « ＋ connu »).")
+        hint = QLabel("Ajout depuis le menu principal (icône disquette).")
         hint.setObjectName("hint")
         dev_lay.addWidget(hint)
         self.known_container = QVBoxLayout()
@@ -960,6 +961,7 @@ class MainWindow(QMainWindow):
             btn_forget.clicked.connect(lambda _=False, ip=d["ip"]: self._forget_device(ip))
             row.addWidget(btn_forget)
             self.known_container.addWidget(row_w)
+        self.known_container.addStretch(1)
 
     def _forget_device(self, ip: str) -> None:
         global KNOWN_DEVICES
@@ -1051,188 +1053,6 @@ class MainWindow(QMainWindow):
 
 # --------------------------------------------------------------------------- #
 # Fenêtre de paramètres (point 3 — minimal pour l'instant)
-# --------------------------------------------------------------------------- #
-class SettingsWindow(QMainWindow):
-    def __init__(self, controller: "Controller"):
-        super().__init__()
-        self.ctrl = controller
-        self.setWindowTitle(f"{APP_NAME} — Paramètres")
-        self.setWindowIcon(QIcon(str(assets_dir() / "icon_window.png")))
-        self.resize(560, 700)
-        self.setMinimumSize(500, 620)
-        self._build_ui()
-
-    def _build_ui(self) -> None:
-        root = QWidget()
-        root.setObjectName("root")
-        self.setCentralWidget(root)
-        lay = QVBoxLayout(root)
-        lay.setContentsMargins(20, 18, 20, 16)
-        lay.setSpacing(12)
-
-        title = QLabel("PARAMÈTRES")
-        title.setObjectName("title")
-        lay.addWidget(title)
-        sub = QLabel("point 3 du user journey")
-        sub.setObjectName("subtitle")
-        lay.addWidget(sub)
-
-        line = QFrame()
-        line.setObjectName("hline")
-        lay.addWidget(line)
-
-        # — Paramètres : minimisé, port, layout par défaut, designers —
-        grp_gen = QGroupBox("Paramètres")
-        lay_gen = QVBoxLayout(grp_gen)
-        self.chk_min = QCheckBox("Démarrer en mode minimisé")
-        self.chk_min.setChecked(bool(self.ctrl.cfg.get("start_minimized", False)))
-        self.chk_min.toggled.connect(lambda c: self.ctrl._set_min(c, "settings"))
-        lay_gen.addWidget(self.chk_min)
-        row_port = QHBoxLayout()
-        row_port.addWidget(QLabel("Port utilisé :"))
-        self.edit_port = QLineEdit()
-        self.edit_port.setValidator(QIntValidator(1, 65535))
-        self.edit_port.setText(str(self.ctrl.cfg.get("port", PORT)))
-        self.edit_port.setFixedWidth(90)
-        btn_test = QPushButton("Tester")
-        btn_test.setFixedWidth(70)
-        btn_test.clicked.connect(self._test_port)
-        btn_apply = QPushButton("Appliquer")
-        btn_apply.setFixedWidth(80)
-        btn_apply.clicked.connect(self._apply_port)
-        row_port.addWidget(self.edit_port)
-        row_port.addWidget(btn_test)
-        row_port.addWidget(btn_apply)
-        row_port.addStretch(1)
-        lay_gen.addLayout(row_port)
-        self.port_result = QLabel(
-            "Port actuellement utilisé : " + str(self.ctrl.cfg.get("port", PORT))
-        )
-        self.port_result.setObjectName("hint")
-        self.port_result.setWordWrap(True)
-        lay_gen.addWidget(self.port_result)
-        row_lay = QHBoxLayout()
-        row_lay.addWidget(QLabel("Layout par défaut à l'allumage :"))
-        self.cmb_default_layout = QComboBox()
-        self.cmb_default_layout.addItems(list(LAYOUTS.keys()))
-        _def = load_config().get("layout")
-        if _def in LAYOUTS:
-            self.cmb_default_layout.setCurrentText(_def)
-        row_lay.addWidget(self.cmb_default_layout, 1)
-        lay_gen.addLayout(row_lay)
-        lay.addWidget(grp_gen)
-
-        # — Appareils connus : ##, nom, format, taille, orient —
-        grp_dev = QGroupBox("Appareils connus")
-        self._dev_layout = QVBoxLayout(grp_dev)
-        self._dev_layout.setSpacing(6)
-        self._known_devices = [dict(d) for d in KNOWN_DEVICES]
-        self._render_known_devices()
-        lay.addWidget(grp_dev)
-
-        # — Personnalisation : éditeurs —
-        grp_pers = QGroupBox("Personnalisation")
-        lay_pers = QVBoxLayout(grp_pers)
-        btn_panels = QPushButton("Ouvrir l'éditeur de panneaux")
-        btn_panels.clicked.connect(self.ctrl.open_panel_designer)
-        btn_layouts = QPushButton("Ouvrir l'éditeur de layouts")
-        btn_layouts.clicked.connect(self.ctrl.open_layout_designer)
-        btn_elements = QPushButton("Ouvrir l'éditeur d'éléments")
-        btn_elements.clicked.connect(self.ctrl.open_element_designer)
-        lay_pers.addWidget(btn_layouts)
-        lay_pers.addWidget(btn_panels)
-        lay_pers.addWidget(btn_elements)
-        lay.addWidget(grp_pers)
-
-        lay.addStretch(1)
-
-    def _render_known_devices(self) -> None:
-        """Rend la liste des appareils connus (##, nom, format, taille, orient)."""
-        lay = self._dev_layout
-        _clear_layout(lay)
-        if not self._known_devices:
-            empty = QLabel("Aucun appareil connu.")
-            empty.setObjectName("empty")
-            lay.addWidget(empty)
-            return
-        for i, dev in enumerate(self._known_devices):
-            row_w = QWidget()
-            row = QHBoxLayout(row_w)
-            row.setContentsMargins(0, 0, 0, 0)
-            row.setSpacing(6)
-            spin_num = QSpinBox()
-            spin_num.setRange(0, 99)
-            spin_num.setValue(dev["numero"])
-            spin_num.setFixedWidth(64)
-            spin_num.setToolTip("Numéro d'écran")
-            row.addWidget(spin_num)
-            edit_nom = QLineEdit(dev["nom"])
-            edit_nom.setPlaceholderText("nom familier")
-            edit_nom.setToolTip(f"ID fixe : {dev['ip']}")
-            row.addWidget(edit_nom, 1)
-            fmt = QLabel(dev.get("format", "—"))
-            fmt.setObjectName("dev")
-            fmt.setFixedWidth(84)
-            row.addWidget(fmt)
-            taille = QLabel(dev.get("taille", "—"))
-            taille.setObjectName("dev")
-            taille.setFixedWidth(40)
-            row.addWidget(taille)
-            cmb_ori = QComboBox()
-            cmb_ori.addItems(["portrait", "landscape"])
-            cmb_ori.setCurrentText(dev["orientation"])
-            row.addWidget(cmb_ori)
-            btn_oublier = QPushButton("Oublier")
-            btn_oublier.setFixedWidth(72)
-            btn_oublier.clicked.connect(lambda _=False, idx=i: self._forget_device(idx))
-            row.addWidget(btn_oublier)
-            lay.addWidget(row_w)
-
-    def _forget_device(self, idx: int) -> None:
-        """Oublier un appareil connu (le retire de la liste)."""
-        if 0 <= idx < len(self._known_devices):
-            self._known_devices.pop(idx)
-            self._render_known_devices()
-
-    def _test_port(self) -> None:
-        """Teste la disponibilité du port choisi."""
-        txt = self.edit_port.text().strip()
-        if not txt:
-            self.port_result.setText("Saisissez un port.")
-            return
-        port = int(txt)
-        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        try:
-            s.bind(("0.0.0.0", port))
-            ok = True
-        except OSError:
-            ok = False
-        finally:
-            s.close()
-        if ok:
-            self.port_result.setText(f"Port {port} : disponible ✓")
-        else:
-            self.port_result.setText(
-                f"Port {port} : occupé ✗ (port actuel : {self.ctrl.cfg.get('port', PORT)})"
-            )
-
-    def _apply_port(self) -> None:
-        """Sauvegarde le nouveau port (appliqué au prochain lancement)."""
-        txt = self.edit_port.text().strip()
-        if not txt:
-            self.port_result.setText("Saisissez un port.")
-            return
-        port = int(txt)
-        self.ctrl.cfg["port"] = port
-        save_config(self.ctrl.cfg)
-        self.port_result.setText(
-            f"Port {port} sauvegardé — relancez l'app pour l'appliquer."
-        )
-
-
-
-# --------------------------------------------------------------------------- #
-# Rendu grille d'un panneau (vue contrôle : boutons, jauges, LED)
 # --------------------------------------------------------------------------- #
 class PanelGridWidget(QWidget):
     """Rend un panneau comme une grille de contrôle.
@@ -2322,7 +2142,6 @@ class PanelDesignerWindow(QMainWindow):
         self.container = QVBoxLayout()
         self.container.setSpacing(6)
         ll.addLayout(self.container, 1)
-        ll.addStretch(1)  # la liste reste alignée en haut (retour vA.0.6)
         b_add = QPushButton("+ Ajouter un élément")
         b_add.clicked.connect(self._add_elem)
         ll.addWidget(b_add)
@@ -2374,6 +2193,8 @@ class PanelDesignerWindow(QMainWindow):
             self.container.addWidget(w)
         if not self._elements():
             self.container.addWidget(QLabel("(aucun élément)"))
+        # sans stretch, la ligne unique absorberait toute la hauteur (centrage involontaire)
+        self.container.addStretch(1)
 
     def _render_preview(self):
         lay = self.preview_w.layout()
@@ -2785,7 +2606,6 @@ class Controller:
         self.ip = local_ip()
         self._conn_server = start_connection_server(self.port)
         self.window = MainWindow(self)
-        self.settings = None
         self._layout_designer = None
         self._panel_designer = None
         self._element_designer = None
@@ -2861,13 +2681,6 @@ class Controller:
         self.window.raise_()
         self.window.activateWindow()
 
-    def open_settings(self) -> None:
-        if self.settings is None:
-            self.settings = SettingsWindow(self)
-        self.settings.show()
-        self.settings.raise_()
-        self.settings.activateWindow()
-
     def open_layout_designer(self) -> None:
         """Ouvre le designer de layout (point 4A)."""
         if self._layout_designer is None:
@@ -2902,22 +2715,38 @@ class Controller:
         save_config(self.cfg)
         if source != "tray" and self.act_min is not None:
             self.act_min.setChecked(bool(checked))
-        if (
-            source != "settings"
-            and self.settings is not None
-            and self.settings.chk_min is not None
-        ):
-            self.settings.chk_min.setChecked(bool(checked))
         self._min_syncing = False
 
     def stop_service(self) -> None:
-        """Arrêter le service = éteindre l'app (l'icône disparaît du tray)."""
+        """Arrêter le service : la page principale et les paramètres se ferment,
+        les designers restent ouverts de façon indépendante ; l'app quitte
+        seulement quand le dernier designer est fermé (retour user vA.0.3)."""
         self._set_service(on=False)
         self.tray.hide()
-        if self.settings is not None:
-            self.settings.close()
-            self.settings = None
-        self.qapp.quit()
+        # la page paramétrée est fermée (retour au menu principal puis masquage)
+        self.window.stacked.setCurrentIndex(0)
+        self.window.hide()
+        designers = (
+            self._layout_designer,
+            getattr(self, "_panel_designer", None),
+            getattr(self, "_element_designer", None),
+        )
+        open_designers = [w for w in designers if w is not None and w.isVisible()]
+        if not open_designers:
+            self.qapp.quit()
+        else:
+            for w in open_designers:
+                w.destroyed.connect(lambda *_: self._maybe_quit_after_designers())
+
+    def _maybe_quit_after_designers(self) -> None:
+        designers = (
+            self._layout_designer,
+            getattr(self, "_panel_designer", None),
+            getattr(self, "_element_designer", None),
+        )
+        alive = [w for w in designers if w is not None and w.isVisible()]
+        if not alive and not self.tray.isVisible():
+            self.qapp.quit()
 
     def confirm_stop(self) -> None:
         """Bouton ⏻ : confirmation puis arrêt du service."""

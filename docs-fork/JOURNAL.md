@@ -119,3 +119,23 @@ harness relancé (tous les checks OK).
   capture `01_built_exe.png`.
 - Note test : l'instance de dev et l'exe partagent le mutex du fork → tuer l'une
   avant de tester l'autre (instance unique = comportement voulu).
+
+---
+
+## F.2.0 — Nettoyage code mort + retours user vA.0.3–vA.0.6 — 2026-12-07
+
+- **SettingsWindow supprimé** (487 lignes de code mort ; les vrais paramètres sont
+  la page intégrée à MainWindow derrière ⚙). Attention : le bloc coupé contenait
+  aussi `PanelGridWidget` + `ScreenRect` → restaurés depuis git.
+- **Arrêt du service** (retour vA.0.3) : la page est fermée et la fenêtre masquée,
+  mais les designers restent ouverts de façon indépendante ; l'app ne quitte
+  réellement qu'à la fermeture du dernier designer (`_maybe_quit_after_designers`).
+- **Designer de panneaux** : la ligne d'élément unique absorbait toute la hauteur
+  (centrage involontaire, retour vA.0.6) → stretch ajouté en fin de liste ; idem
+  pour les listes d'appareils (menu principal + paramètres).
+- **Appareils connus** : numérotation mock corrigée (1/2/3 au lieu de 1/2/2),
+  hint mis à jour (« icône disquette »), bouton oublier = ✕ rouge (déjà en place).
+- Vérifié déjà conformes : lien jaune/orange, icône disquette « enregistrer » par
+  appareil, ratio dans les listes, 3 boutons éditeurs côte à côte, port par défaut
+  affiché, highlight orange du rectangle sélectionné, pan clic droit/molette,
+  Recadrer, mode grille en vue séparée, fichiers par layout/panneau/élément.
