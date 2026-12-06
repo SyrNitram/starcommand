@@ -1,0 +1,212 @@
+{
+  "elements": [
+    {
+      "type": "indicator",
+      "nom": "VAISSEAU",
+      "fonction": "vehicle.name",
+      "props": {
+        "kind": "value",
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "CLASSE",
+      "fonction": "vehicle.class",
+      "props": {
+        "kind": "value",
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "TYPE",
+      "fonction": "vehicle.type",
+      "props": {
+        "kind": "value",
+        "x": 0,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "FABRIQUANT",
+      "fonction": "vehicle.manufacturer",
+      "props": {
+        "kind": "value",
+        "x": 2,
+        "y": 1,
+        "w": 4,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "PHARES",
+      "fonction": "vehicle.lights",
+      "props": {
+        "kind": "bool",
+        "x": 6,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "PORTES",
+      "fonction": "vehicle.doors_open",
+      "props": {
+        "kind": "value",
+        "x": 0,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "VERROU",
+      "fonction": "vehicle.doors_locked",
+      "props": {
+        "kind": "value",
+        "x": 2,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "MODE",
+      "fonction": "vehicle.master_mode",
+      "props": {
+        "kind": "value",
+        "x": 4,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "QDRIVE",
+      "fonction": "vehicle.quantum_state",
+      "props": {
+        "kind": "value",
+        "x": 6,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#b39ddb"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "PORTES",
+      "fonction": "",
+      "props": {
+        "kind": null,
+        "x": 0,
+        "y": 3,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "PHARES",
+      "fonction": "",
+      "props": {
+        "kind": null,
+        "x": 2,
+        "y": 3,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "NAV",
+      "fonction": "",
+      "props": {
+        "kind": null,
+        "x": 4,
+        "y": 3,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "STEALTH",
+      "fonction": "",
+      "props": {
+        "kind": null,
+        "x": 6,
+        "y": 3,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#b39ddb"
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "elements": [
+    {
+      "type": "Label",
+      "nom": "Santé",
+      "fonction": "afficher_valeur",
+      "props": {}
+    }
+  ]
+}

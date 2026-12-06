@@ -1,0 +1,16 @@
+{
+  "elements": [
+    {
+      "type": "Jauge",
+      "nom": "Niveau bouclier",
+      "fonction": "afficher_valeur",
+      "props": {}
+    },
+    {
+      "type": "Bouton",
+      "nom": "Renfort",
+      "fonction": "augmenter_shield",
+      "props": {}
+    }
+  ]
+}

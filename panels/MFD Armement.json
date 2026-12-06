@@ -1,0 +1,244 @@
+{
+  "elements": [
+    {
+      "type": "indicator",
+      "nom": "PRÉSET",
+      "fonction": "weapons.preset",
+      "props": {
+        "kind": "value",
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "PRÉSET #",
+      "fonction": "weapons.preset_index",
+      "props": {
+        "kind": "value",
+        "x": 4,
+        "y": 0,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "ARMES",
+      "fonction": "vehicle.power.weapons",
+      "props": {
+        "kind": "bool",
+        "x": 6,
+        "y": 0,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "AN WPN",
+      "fonction": "vehicle.annunciators.wpn",
+      "props": {
+        "kind": "value",
+        "x": 0,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "AN HIT",
+      "fonction": "vehicle.annunciators.hit",
+      "props": {
+        "kind": "value",
+        "x": 2,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#e57373"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "AN MISL",
+      "fonction": "vehicle.annunciators.misl",
+      "props": {
+        "kind": "value",
+        "x": 4,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#e57373"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "AN PROX",
+      "fonction": "vehicle.annunciators.prox",
+      "props": {
+        "kind": "value",
+        "x": 6,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "AN RADR",
+      "fonction": "vehicle.annunciators.radr",
+      "props": {
+        "kind": "value",
+        "x": 0,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "AN QDRV",
+      "fonction": "vehicle.annunciators.qdrv",
+      "props": {
+        "kind": "value",
+        "x": 2,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "AN COOL",
+      "fonction": "vehicle.annunciators.cool",
+      "props": {
+        "kind": "value",
+        "x": 4,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "AN PWR",
+      "fonction": "vehicle.annunciators.pwr",
+      "props": {
+        "kind": "value",
+        "x": 6,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "ARMES",
+      "fonction": "",
+      "props": {
+        "kind": null,
+        "x": 0,
+        "y": 3,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "PRÉSET +",
+      "fonction": "",
+      "props": {
+        "kind": null,
+        "x": 2,
+        "y": 3,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "PRÉSET −",
+      "fonction": "",
+      "props": {
+        "kind": null,
+        "x": 4,
+        "y": 3,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "TURR.",
+      "fonction": "",
+      "props": {
+        "kind": null,
+        "x": 6,
+        "y": 3,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#4fc3f7"
+      }
+    }
+  ]
+}

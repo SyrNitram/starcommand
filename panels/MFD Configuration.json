@@ -1,0 +1,16 @@
+{
+  "elements": [
+    {
+      "type": "Label",
+      "nom": "Configuration",
+      "fonction": "",
+      "props": {}
+    },
+    {
+      "type": "Slider",
+      "nom": "Sensibilité",
+      "fonction": "regler_sensibilite",
+      "props": {}
+    }
+  ]
+}

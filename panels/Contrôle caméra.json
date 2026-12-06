@@ -1,0 +1,10 @@
+{
+  "elements": [
+    {
+      "type": "Bouton",
+      "nom": "Cam TPS",
+      "fonction": "ouvrir_porte",
+      "props": {}
+    }
+  ]
+}

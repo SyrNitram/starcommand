@@ -1,0 +1,54 @@
+{
+  "ecrans": [
+    {
+      "num": 1,
+      "nom": "MFD principal",
+      "bande": {
+        "position": "haut",
+        "fleches": "extrémités",
+        "onglets_nom": true,
+        "couleur": "#35e0c8"
+      },
+      "panneaux": [
+        "MFD puissance",
+        "MFD Shield",
+        "MFD Configuration"
+      ]
+    },
+    {
+      "num": 2,
+      "nom": "MFD secondaire",
+      "bande": {
+        "position": "haut",
+        "fleches": "extrémités",
+        "onglets_nom": true,
+        "couleur": "#35e0c8"
+      },
+      "panneaux": [
+        "MFD puissance",
+        "MFD Shield",
+        "MFD Configuration"
+      ]
+    }
+  ],
+  "rectangles": [
+    {
+      "x": 20,
+      "y": 20,
+      "pouce": 27,
+      "ratio": "16:9",
+      "orientation": "paysage",
+      "num_ecran": 1,
+      "nom": "Écran PC"
+    },
+    {
+      "x": 980,
+      "y": 20,
+      "pouce": 11,
+      "ratio": "4:3",
+      "orientation": "portrait",
+      "num_ecran": 2,
+      "nom": "Tablette"
+    }
+  ]
+}

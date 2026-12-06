@@ -1,0 +1,308 @@
+{
+  "elements": [
+    {
+      "type": "indicator",
+      "nom": "VITESSE",
+      "fonction": "vehicle.speed",
+      "props": {
+        "kind": "value",
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": " m/s",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "ALT",
+      "fonction": "vehicle.altitude",
+      "props": {
+        "kind": "value",
+        "x": 4,
+        "y": 0,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": " m",
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "HDG",
+      "fonction": "vehicle.heading",
+      "props": {
+        "kind": "value",
+        "x": 6,
+        "y": 0,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "°",
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "VS",
+      "fonction": "vehicle.vertical_speed",
+      "props": {
+        "kind": "value",
+        "x": 0,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": " m/s",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "G",
+      "fonction": "vehicle.g_force",
+      "props": {
+        "kind": "value",
+        "x": 2,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": " G",
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "H2",
+      "fonction": "vehicle.h2_fuel",
+      "props": {
+        "kind": "bar",
+        "x": 4,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "min": 0,
+        "max": 100,
+        "unit": "",
+        "color": "#81c784"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "Q",
+      "fonction": "vehicle.q_fuel",
+      "props": {
+        "kind": "bar",
+        "x": 6,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "min": 0,
+        "max": 100,
+        "unit": "",
+        "color": "#b39ddb"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "BOOST",
+      "fonction": "vehicle.boost_reserves",
+      "props": {
+        "kind": "bar",
+        "x": 0,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "min": 0,
+        "max": 100,
+        "unit": "",
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "BOOST",
+      "fonction": "vehicle.boost_engaged",
+      "props": {
+        "kind": "bool",
+        "x": 2,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "TRAINES",
+      "fonction": "vehicle.gear",
+      "props": {
+        "kind": "value",
+        "x": 4,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "VTOL",
+      "fonction": "vehicle.vtol",
+      "props": {
+        "kind": "value",
+        "x": 6,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "AT TERRAIN",
+      "fonction": "vehicle.landed",
+      "props": {
+        "kind": "bool",
+        "x": 0,
+        "y": 3,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#81c784"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "MODE",
+      "fonction": "vehicle.master_mode",
+      "props": {
+        "kind": "value",
+        "x": 2,
+        "y": 3,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "RADAR",
+      "fonction": "vehicle.radar_altitude",
+      "props": {
+        "kind": "value",
+        "x": 4,
+        "y": 3,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": " m",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "ATMOS",
+      "fonction": "vehicle.atmos_density",
+      "props": {
+        "kind": "value",
+        "x": 6,
+        "y": 3,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "BOOST",
+      "fonction": "",
+      "props": {
+        "kind": null,
+        "x": 0,
+        "y": 4,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "BOOST OFF",
+      "fonction": "",
+      "props": {
+        "kind": null,
+        "x": 2,
+        "y": 4,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#e57373"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "TRAINES",
+      "fonction": "",
+      "props": {
+        "kind": null,
+        "x": 4,
+        "y": 4,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "PHARES",
+      "fonction": "",
+      "props": {
+        "kind": null,
+        "x": 6,
+        "y": 4,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#ffb74d"
+      }
+    }
+  ]
+}

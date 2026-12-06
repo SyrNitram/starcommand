@@ -1,0 +1,52 @@
+{
+  "ecrans": [
+    {
+      "num": 1,
+      "nom": "Casque",
+      "bande": {
+        "position": "haut",
+        "fleches": "extrémités",
+        "onglets_nom": true,
+        "couleur": "#4fc3f7"
+      },
+      "panneaux": [
+        "MFD À Pied",
+        "MFD Vitalité"
+      ]
+    },
+    {
+      "num": 2,
+      "nom": "Terrain",
+      "bande": {
+        "position": "haut",
+        "fleches": "extrémités",
+        "onglets_nom": true,
+        "couleur": "#4fc3f7"
+      },
+      "panneaux": [
+        "MFD Position",
+        "MFD Alertes"
+      ]
+    }
+  ],
+  "rectangles": [
+    {
+      "x": 20,
+      "y": 20,
+      "pouce": 27,
+      "ratio": "16:9",
+      "orientation": "paysage",
+      "num_ecran": 1,
+      "nom": "Casque"
+    },
+    {
+      "x": 980,
+      "y": 20,
+      "pouce": 27,
+      "ratio": "16:9",
+      "orientation": "paysage",
+      "num_ecran": 2,
+      "nom": "Terrain"
+    }
+  ]
+}

@@ -1,0 +1,292 @@
+{
+  "elements": [
+    {
+      "type": "indicator",
+      "nom": "BOUCLIER",
+      "fonction": "vehicle.shields",
+      "props": {
+        "kind": "bar",
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 1,
+        "min": 0,
+        "max": 100,
+        "unit": "",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "STRUCTURE",
+      "fonction": "vehicle.health",
+      "props": {
+        "kind": "bar",
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 1,
+        "min": 0,
+        "max": 100,
+        "unit": "",
+        "color": "#81c784"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "RÉACTEURS",
+      "fonction": "vehicle.power.powerplants",
+      "props": {
+        "kind": "bool",
+        "x": 0,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "MOTEURS",
+      "fonction": "vehicle.power.engines",
+      "props": {
+        "kind": "bool",
+        "x": 2,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "ARMES",
+      "fonction": "vehicle.power.weapons",
+      "props": {
+        "kind": "bool",
+        "x": 4,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "REFROID.",
+      "fonction": "vehicle.power.coolers",
+      "props": {
+        "kind": "bool",
+        "x": 6,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "VIE",
+      "fonction": "vehicle.power.life_support",
+      "props": {
+        "kind": "bool",
+        "x": 0,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#81c784"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "GRAVITÉ",
+      "fonction": "vehicle.power.gravity_generators",
+      "props": {
+        "kind": "bool",
+        "x": 2,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "CAPTEURS",
+      "fonction": "vehicle.power.sensors",
+      "props": {
+        "kind": "bool",
+        "x": 4,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "BCL GEN",
+      "fonction": "vehicle.power.shield_generators",
+      "props": {
+        "kind": "bool",
+        "x": 6,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "BCL ÉMT",
+      "fonction": "vehicle.power.shield_emitters",
+      "props": {
+        "kind": "bool",
+        "x": 0,
+        "y": 3,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "AN PWR",
+      "fonction": "vehicle.annunciators.pwr",
+      "props": {
+        "kind": "value",
+        "x": 2,
+        "y": 3,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "AN WPN",
+      "fonction": "vehicle.annunciators.wpn",
+      "props": {
+        "kind": "value",
+        "x": 4,
+        "y": 3,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "AN THR",
+      "fonction": "vehicle.annunciators.thr",
+      "props": {
+        "kind": "value",
+        "x": 6,
+        "y": 3,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": "",
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "MOTEURS",
+      "fonction": "",
+      "props": {
+        "kind": null,
+        "x": 0,
+        "y": 4,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "REFROID.",
+      "fonction": "",
+      "props": {
+        "kind": null,
+        "x": 2,
+        "y": 4,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "VIE",
+      "fonction": "",
+      "props": {
+        "kind": null,
+        "x": 4,
+        "y": 4,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#81c784"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "GRAVITÉ",
+      "fonction": "",
+      "props": {
+        "kind": null,
+        "x": 6,
+        "y": 4,
+        "w": 2,
+        "h": 1,
+        "min": null,
+        "max": null,
+        "unit": null,
+        "color": "#4fc3f7"
+      }
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+# Journal interne du fork StarCommand
+
+Fork autonome du projet `starcommand-mockup` (branche `main` du repo StarCommand),
+créé le 2026-12-07 en séance de travail de nuit.
+
+## Consigne de l'user (2026-12-07, séance de nuit) — telle que donnée
+
+> « Génère un fork de StarCommande. Puis en autonomie et avec la boucle de vision de l'app
+> que tu crées, génère en autonomie toute une version fonctionnelle de l'app. Ne remplace
+> pas les versions existantes, respecte ce qui est dans les specs et docs. Essaie de suivre
+> leur esprit pour ce qui n'est pas couvert. Ne modifie pas les docs. Fais une doc interne
+> à ton fork pour expliquer tes décisions en allant. Travaille toute la nuit, améliore et
+> finis l'app : l'esthétique, le fonctionnel, l'interface (page web pour 2nd écran par
+> exemple). Que tout soit paufiné au petit onion dans ta version développée en autonomie.
+> Tu as toute la nuit, prends ton temps. Ne termine pas ton tour pour rien, continue
+> d'avancer. Teste dès maintenant si ta vision marche. Puis entame les lectures de doc et
+> le dev. »
+
+**Règles de travail du fork (déduites) :**
+- Ne jamais modifier les projets existants (`starcommand/`, `starcommand-mockup/`) ni les docs du vault `_Docs/`.
+- Respecter les specs : `1-Intentions et idées`, `4-User Journey`, `5-Style et design`.
+- Suivre l'esprit des specs pour ce qui n'est pas couvert (cockpit sombre, accent cyan,
+  un fichier par layout/panneau/élément, disques = source de vérité, etc.).
+- Améliorer en continu : esthétique, fonctionnel, interface (page web 2nd écran).
+- Boucle de vision : capture d'écran → lecture → correction, à chaque itération.
+- Ne pas s'arrêter tôt : continuer à faire avancer le fork pendant toute la nuit.
+- Ce journal documente chaque décision prise en autonomie.
+
+---
+
+## 2026-12-07 — Création du fork
+
+### Base
+- Copie de `starcommand-mockup` (le projet vivant, vA.0.7) : `app.py`, `assets/`,
+  `panels/`, `layouts/`, `elements/`, `config.json`, scripts.
+- `build/`, `dist/`, `node_modules/`, `__pycache__/` exclus (artefacts, pas du code).
+- `git init` local dans le fork (pas de remote : ne touche pas au repo GitHub existant).
+
+### Identité du fork (décisions)
+- **Mutex / serveur d'instance unique renommés** (`StarCommandFork_*`) : le fork doit pouvoir
+  tourner **en parallèle** de l'original sans se signaler mutuellement.
+- **Port par défaut 8091** (l'original utilise 8090) : idem, cohabitation.
+- **Version `A.1.0`** (l'original est en A.0.x) : le fork repart d'une version propre.
+- Fenêtres et tray préfixés pour distinguer les deux apps quand les deux tournent.
+
+### Incident infra (23h-00h) — vision pi cassée
+Au démarrage de séance, toute lecture d'image faisait planter le tour
+(`Connection error: other side closed`). Diagnostic :
+- Le serveur Basalt (LLM local) crashait sur toute requête **image** :
+  `TypeError: Tokenizer.encode() got an unexpected keyword argument 'cuts'`
+  (`serve/service.py:1346` → `tools/tokenizer.py`).
+- Cause : le backport du fix upstream `22ad1d8d` (voir `_Docs/04_Harnais/02_Serveur_LLM/Basalt.md` §4.2)
+  n'avait couvert que 9 fichiers `serve/` ; le commit modifie aussi `tools/tokenizer.py`
+  (support `plain`/`cuts` dans `Tokenizer.encode`), fichier oublié.
+- Correctif appliqué (hors du fork, sur le serveur) : `tools/tokenizer.py` remis à l'état
+  `22ad1d8d` (hash `05df273d` vérifié, saugarde `.bak_v070`), redémarrage de Basalt,
+  test image via serveur puis via pi : OK.
+- **Conséquence pour ce fork** : la boucle de développement avec vision (capture d'écran →
+  lecture → correction) est possible.
+
+### Méthode de test (décision)
+- Harness de test programmatique (`tests/test_app.py`) : instantiate les fenêtres via
+  QApplication, force les rendus, vérifie états/géométries, et **capture des PNG**
+  (`docs-fork/screenshots/`) relu par vision à chaque itération.
+- Lancement des tests avec `QT_QPA_PLATFORM=offscreen` pour l'automated, fenêtre réelle
+  pour les captures visuelles.
+
+---
+
+## Journal des étapes
+
+- **F.1.0 — Fork initial** : copie saine de la vA.0.7, identité séparée (mutex/port/version),
+  doc interne créée, harness de test + premières captures.

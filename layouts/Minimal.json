@@ -1,0 +1,28 @@
+{
+  "ecrans": [
+    {
+      "num": 1,
+      "nom": "Principal",
+      "bande": {
+        "position": "haut",
+        "fleches": "extrémités",
+        "onglets_nom": true,
+        "couleur": "#35e0c8"
+      },
+      "panneaux": [
+        "MFD puissance"
+      ]
+    }
+  ],
+  "rectangles": [
+    {
+      "x": 20,
+      "y": 20,
+      "pouce": 27,
+      "ratio": "16:9",
+      "orientation": "paysage",
+      "num_ecran": 1,
+      "nom": "Écran PC"
+    }
+  ]
+}
