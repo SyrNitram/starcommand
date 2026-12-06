@@ -148,3 +148,13 @@ harness relancé (tous les checks OK).
   structure) ; le journal d'historique du mockup reste dans git.
 - Exe rebuildé et revalidé en réel : fenêtre, tray, API 8091, page deck ;
   capture `01_built_exe.png`. Tag `F.2.1`.
+
+---
+
+## F.2.2 — Carte layout lisible + cohabitation validée — 2026-12-07
+
+- Carte LAYOUT du menu principal : titre écran sur sa propre ligne (plus de
+  « (16:9 » tronqué), chips panneaux en dessous, indentés.
+- **Cohabitation fork/original vérifiée en réel** : les deux apps lancées
+  simultanément → deux fenêtres (« StarCommand Fork » + « StarCommand »),
+  deux serveurs (8091 / 8090) tous deux en 200. Mutex et ports distincts = OK.

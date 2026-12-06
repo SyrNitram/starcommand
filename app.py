@@ -1001,18 +1001,28 @@ class MainWindow(QMainWindow):
         for ecran in ecrans:
             rect = next((r for r in rectangles if r.get("num_ecran") == ecran["num"]), None)
             ratio = rect.get("ratio", "") if rect else ""
+            # deux niveaux : titre écran (jamais tronqué) puis chips panneaux
             row_w = QWidget()
-            row = QHBoxLayout(row_w)
+            row = QVBoxLayout(row_w)
             row.setContentsMargins(0, 0, 0, 0)
-            row.setSpacing(6)
+            row.setSpacing(2)
+            head = QHBoxLayout()
+            head.setContentsMargins(0, 0, 0, 0)
+            head.setSpacing(6)
             lbl = QLabel(f'{ecran["num"]} → "{ecran["nom"]}"' + (f"  ({ratio})" if ratio else ""))
             lbl.setObjectName("dev")
-            row.addWidget(lbl)
+            head.addWidget(lbl)
+            head.addStretch(1)
+            row.addLayout(head)
+            chips = QHBoxLayout()
+            chips.setContentsMargins(14, 0, 0, 0)
+            chips.setSpacing(6)
             for p in ecran["panneaux"]:
                 chip = QLabel(f" {p} ")
                 chip.setObjectName("panel")
-                row.addWidget(chip)
-            row.addStretch(1)
+                chips.addWidget(chip)
+            chips.addStretch(1)
+            row.addLayout(chips)
             self.layout_container.addWidget(row_w)
 
 
