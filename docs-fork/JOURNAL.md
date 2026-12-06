@@ -139,3 +139,12 @@ harness relancé (tous les checks OK).
   appareil, ratio dans les listes, 3 boutons éditeurs côte à côte, port par défaut
   affiché, highlight orange du rectangle sélectionné, pan clic droit/molette,
   Recadrer, mode grille en vue séparée, fichiers par layout/panneau/élément.
+
+---
+
+## F.2.1 — README fork + validation exe final — 2026-12-07
+
+- README réécrit pour le fork (identité, cohabitation, fonctionnalités, tests,
+  structure) ; le journal d'historique du mockup reste dans git.
+- Exe rebuildé et revalidé en réel : fenêtre, tray, API 8091, page deck ;
+  capture `01_built_exe.png`. Tag `F.2.1`.
