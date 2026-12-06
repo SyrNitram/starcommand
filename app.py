@@ -303,6 +303,41 @@ def local_ip() -> str:
 
 DEVICES: dict = {}  # ip -> {w, h, o, ua, last_seen}
 
+# Actions envoyées depuis la page compagnon (démos web / 2e écran).
+RECENT_ACTIONS: list = []          # dernières actions, plus récente en tête
+_ACTION_HOOK = None                # callable(dict) posé par l'UI si besoin
+
+
+def set_action_hook(fn):
+    """Permet à l'UI (tray/fenêtre) de recevoir les actions du deck web."""
+    global _ACTION_HOOK
+    _ACTION_HOOK = fn
+
+
+def web_dir() -> Path:
+    """Dossier des pages web embarquées (compatible PyInstaller onedir)."""
+    for base in (Path(__file__).resolve().parent,
+                 Path(getattr(sys, "frozen", False) and sys.executable or __file__).resolve().parent):
+        d = base / "web"
+        if d.is_dir():
+            return d
+    return Path(__file__).resolve().parent / "web"
+
+
+def deck_payload() -> bytes:
+    """JSON du deck : layout actif + données des panneaux référencés."""
+    cfg = load_config()
+    name = cfg.get("layout") if cfg.get("layout") in LAYOUTS else (next(iter(LAYOUTS), None))
+    data = LAYOUTS.get(name, {}) if name else {}
+    used = {p for e in data.get("ecrans", []) for p in e.get("panneaux", [])}
+    return json.dumps({
+        "app": APP_NAME,
+        "version": VERSION,
+        "layout": name,
+        "layout_data": data,
+        "panels": {p: PANELS.get(p, {}) for p in sorted(used)},
+    }, ensure_ascii=False).encode("utf-8")
+
 PHONE_PAGE = """<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -372,6 +407,8 @@ class _Handler(BaseHTTPRequestHandler):
                 "last_seen": time.time(),
             }
             self._send(204, "")
+        elif u.path == "/api/deck":
+            self._send(200, deck_payload(), "application/json")
         elif u.path == "/api/devices":
             now = time.time()
             items = [
@@ -379,7 +416,33 @@ class _Handler(BaseHTTPRequestHandler):
             ]
             self._send(200, json.dumps(items), "application/json")
         else:
-            self._send(200, PHONE_PAGE)
+            # page compagnon (2e écran) : deck des layouts/panneaux
+            try:
+                page = (web_dir() / "deck.html").read_text(encoding="utf-8")
+            except OSError:
+                page = PHONE_PAGE
+            self._send(200, page)
+
+    def do_POST(self):
+        u = urlparse(self.path)
+        if u.path == "/api/action":
+            try:
+                n = int(self.headers.get("Content-Length", 0))
+                act = json.loads(self.rfile.read(n).decode("utf-8")) if n else {}
+            except Exception:
+                act = {}
+            act["ip"] = self.client_address[0]
+            act["at"] = time.time()
+            RECENT_ACTIONS.insert(0, act)
+            del RECENT_ACTIONS[20:]
+            if _ACTION_HOOK:
+                try:
+                    _ACTION_HOOK(act)
+                except Exception:
+                    pass
+            self._send(200, '{"ok": true}', "application/json")
+        else:
+            self._send(404, "")
 
 
 def _clear_layout(lay) -> None:
@@ -450,6 +513,7 @@ QPushButton#btnIcon {
     padding: 4px 10px; font-size: 16px; color: #cfe3e8;
 }
 QPushButton#btnIcon:hover { background: #141c24; border-color: #35e0c8; }
+QPushButton:checked { background: #16323b; border-color: #35e0c8; color: #7ff0dd; }
 QPushButton#btnForget { background: transparent; border: 1px solid #3a2222; border-radius: 6px; color: #ff5c5c; font-size: 13px; font-weight: 700; }
 QPushButton#btnForget:hover { background: #2a1414; border-color: #ff5c5c; }
 QMenu { background: #10161d; border: 1px solid #1f2a35; }
@@ -2726,6 +2790,14 @@ class Controller:
         self._build_tray()
         self._build_single_instance_server()
         self._set_service(on=True)
+        # actions envoyées depuis la page compagnon (web / 2e écran)
+        set_action_hook(self._on_deck_action)
+
+    def _on_deck_action(self, act: dict) -> None:
+        """Bouton pressé depuis le deck web : rebond visuel + notif tray."""
+        el = act.get("element", "?")
+        pan = act.get("panel", "?")
+        self.notify(f"Deck {act.get('ip', '?')} : {pan} › {el}")
         # rafraîchir la liste des appareils connectés périodiquement
         self._timer = QTimer(self.qapp)
         self._timer.timeout.connect(self.window.refresh_devices)

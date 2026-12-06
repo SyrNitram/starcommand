@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<title>StarCommand — Deck</title>
+<style>
+  :root{
+    --bg:#0b0f14; --card:#10161d; --line:#1f2a35; --ink:#cfe3e8; --dim:#8aa0ab;
+    --cyan:#35e0c8; --ok:#50dc82; --warn:#ffce54; --bad:#ff5c5c;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:system-ui,"Segoe UI",sans-serif;overscroll-behavior:none}
+  body{display:flex;flex-direction:column;height:100dvh}
+
+  header{display:flex;align-items:center;gap:10px;padding:10px 14px 6px;flex:none}
+  header .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);
+    box-shadow:0 0 8px var(--ok)}
+  header h1{font-size:15px;margin:0;letter-spacing:2px;font-weight:700}
+  header .ver{font-size:11px;color:var(--dim);letter-spacing:1px}
+  header .spacer{flex:1}
+  header .lay{font-size:11px;color:var(--cyan);letter-spacing:1px;max-width:40%;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* onglets d'écrans */
+  .screentabs{display:flex;gap:6px;padding:4px 14px 8px;flex:none;overflow-x:auto}
+  .screentabs button{flex:none;background:var(--card);border:1px solid var(--line);
+    color:var(--dim);border-radius:8px;padding:6px 14px;font-size:12px;font-weight:600}
+  .screentabs button.on{color:#06222b;background:var(--cyan);border-color:var(--cyan)}
+
+  /* écran (bande + panneau) */
+  .screen{flex:1;display:flex;flex-direction:column;gap:8px;padding:0 10px 10px;min-height:0}
+  .band{display:flex;align-items:center;gap:6px;flex:none}
+  .band.bas{order:3}
+  .band .arr{flex:none;width:38px;height:34px;border-radius:8px;border:1px solid var(--line);
+    background:var(--card);color:var(--cyan);font-size:15px;font-weight:700}
+  .band .arr:active{background:#16222c}
+  .band .tabs{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+  .band .tabs::-webkit-scrollbar{display:none}
+  .band .tabs button{flex:none;background:var(--card);border:1px solid var(--line);
+    border-radius:8px;padding:7px 12px;font-size:12px;color:var(--dim);white-space:nowrap}
+  .band .tabs button.on{color:var(--ec,#4fc3f7);border-color:var(--ec,#4fc3f7)}
+
+  .panel{flex:1;min-height:0;display:flex}
+  .grid{flex:1;display:grid;gap:6px;padding:8px;background:var(--card);
+    border:1px solid var(--line);border-radius:10px;min-height:0}
+  .el{position:relative;min-width:0;min-height:0;display:flex;align-items:center;
+    justify-content:center;border-radius:8px;overflow:hidden;font-size:12px;
+    font-weight:700;letter-spacing:.5px}
+  .el.box{background:#0d131a;border:1px solid var(--line)}
+  button.el{border:2px solid currentColor;background:#0d131a;color:var(--cyan);
+    font:inherit;cursor:pointer}
+  button.el:active{filter:brightness(1.5)}
+  button.el.flash{animation:flash .45s}
+  @keyframes flash{0%{filter:brightness(2.2)}100%{filter:brightness(1)}}
+  .el .inner{display:flex;flex-direction:column;justify-content:center;gap:4px;
+    width:100%;height:100%;padding:5px 7px}
+  .el .lbl{font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .track{height:9px;border-radius:4px;background:#0a0f14;overflow:hidden}
+  .track .fill{height:100%;border-radius:4px}
+  .led{width:9px;height:9px;border-radius:50%;background:#39241f;flex:none}
+  .led.on{box-shadow:0 0 7px currentColor}
+  .row{display:flex;align-items:center;gap:6px;width:100%}
+  .val{font-size:13px}
+
+  footer{flex:none;display:flex;align-items:center;gap:8px;padding:4px 14px 8px;
+    color:var(--dim);font-size:10px}
+  #toast{flex:1;opacity:0;transition:opacity .3s;color:var(--cyan)}
+  #toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <span class="dot" id="dot"></span>
+  <h1 id="appName">StarCommand</h1>
+  <span class="ver" id="ver"></span>
+  <span class="spacer"></span>
+  <span class="lay" id="layName"></span>
+</header>
+<div class="screentabs" id="screenTabs"></div>
+<div class="screen" id="screenBox">
+  <div class="band" id="bandTop"></div>
+  <div class="panel" id="panelBox"></div>
+  <div class="band bas" id="bandBottom" style="display:none"></div>
+</div>
+<footer>
+  <span id="devInfo">…</span>
+  <span id="toast"></span>
+</footer>
+
+<script>
+"use strict";
+let DECK=null, curScreen=0, curPanel={};   // curPanel : index par écran
+let pollTimer=null;
+
+/* ---------- signalement de l'appareil (comme avant) ---------- */
+function report(){
+  const dpr=window.devicePixelRatio||1;
+  const w=Math.round(screen.width*dpr), h=Math.round(screen.height*dpr);
+  const o=(screen.orientation&&screen.orientation.type)||(window.orientation||0);
+  document.getElementById('devInfo').textContent=w+' × '+h+' · '+o;
+  fetch('/report?w='+w+'&h='+h+'&o='+encodeURIComponent(o)+'&ua='+encodeURIComponent(navigator.userAgent));
+}
+report();
+if(screen.orientation&&screen.orientation.addEventListener)
+  screen.orientation.addEventListener('change',report);
+
+/* ---------- utilitaires ---------- */
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),1800);
+}
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;
+  if(txt!=null)e.textContent=txt;return e;}
+/* pseudo-aléatoire déterministe par nom (mock stable) */
+function seed(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}
+  return (h>>>0)/4294967295;}
+
+/* ---------- rendu des panneaux ---------- */
+function renderPanel(name){
+  const box=document.getElementById('panelBox');
+  box.innerHTML='';
+  const panel=DECK&&DECK.panels?DECK.panels[name]:null;
+  if(!panel){box.appendChild(el('div','el box','(panneau inconnu : '+name+')'));return;}
+  const els=(panel.elements||[]).map(e=>({e,p:e.props||{},t:(e.type||'').toLowerCase()}));
+  const cols=Math.max(1,...els.map(o=>(o.p.x||0)+(o.p.w||1)));
+  const rows=Math.max(1,...els.map(o=>(o.p.y||0)+(o.p.h||1)));
+  const grid=el('div','grid');
+  grid.style.gridTemplateColumns='repeat('+cols+',1fr)';
+  grid.style.gridTemplateRows='repeat('+rows+',1fr)';
+  for(const {e,p,t} of els){
+    const d=buildElement(e,p,t,name);
+    if(d){d.style.gridColumn=((p.x||0)+1)+' / span '+(p.w||1);
+         d.style.gridRow=((p.y||0)+1)+' / span '+(p.h||1);}
+    d&&grid.appendChild(d);
+  }
+  box.appendChild(grid);
+}
+function buildElement(e,p,t,prefix){
+  const nom=e.nom||'?';
+  const color=p.color||'#35e0c8';
+  const sd=seed(prefix+'/'+nom);
+  if(t==='button'||t==='bouton'){
+    const b=el('button','el');
+    b.style.color=color; b.textContent=nom;
+    b.addEventListener('click',()=>{
+      b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
+      act(prefix,nom);
+    });
+    return b;
+  }
+  const box=el('div','el box');
+  const inner=el('div','inner');
+  if(t==='indicator'&&(p.kind==='bar'||t==='jauge')){
+    const lbl=el('div','lbl',nom); lbl.style.color=color;
+    const track=el('div','track'); const fill=el('div','fill');
+    const v=Math.round(35+sd*60);
+    fill.style.width=v+'%'; fill.style.background=color;
+    track.appendChild(fill); fill.dataset.base=v;
+    inner.appendChild(lbl); inner.appendChild(track);
+    box.appendChild(inner); return box;
+  }
+  if(t==='indicator'&&p.kind==='bool'){
+    const lbl=el('div','lbl',nom); lbl.style.color=color;
+    const led=el('span','led'+(sd>0.5?' on':'')); led.style.background=sd>0.5?color:'#39241f';
+    led.style.color=color; led.dataset.on=sd>0.5?'1':'0'; led.dataset.color=color;
+    inner.appendChild(lbl);
+    const r=el('div','row'); r.appendChild(led); inner.appendChild(r);
+    box.appendChild(inner); return box;
+  }
+  if(t==='indicator'&&p.kind==='value'){
+    box.style.border='1px solid '+color;
+    const v=el('span','val',nom); v.style.color=color;
+    inner.appendChild(v); box.appendChild(inner); return box;
+  }
+  if(t==='slider'){
+    const lbl=el('div','lbl',nom); lbl.style.color=color;
+    const r=document.createElement('input'); r.type='range';
+    r.min=p.min||0; r.max=p.max||100; r.value=Math.round((p.min||0)+sd*((p.max||100)-(p.min||0)));
+    r.style.width='100%'; r.style.accentColor=color;
+    r.addEventListener('change',()=>act(prefix,nom+' = '+r.value));
+    inner.appendChild(lbl); inner.appendChild(r);
+    box.appendChild(inner); return box;
+  }
+  /* label / inconnu */
+  const v=el('span','val',nom); v.style.color='#9fb6c0';
+  inner.appendChild(v); box.appendChild(inner); return box;
+}
+function act(panel,nom){
+  toast('▶ '+nom);
+  fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({layout:DECK.layout,prompt:curScreen,panel:panel,element:nom})})
+    .catch(()=>{});
+}
+
+/* ---------- bande de navigation ---------- */
+function renderBands(scr){
+  const bande=(scr&&scr.bande)||{};
+  const bas=(bande.position||'haut')==='bas';
+  document.getElementById('bandBottom').style.display=bas?'flex':'none';
+  const host=document.getElementById(bas?'bandBottom':'bandTop');
+  host.classList.toggle('bas',bas);
+  host.innerHTML='';
+  const pans=scr.panneaux||[];
+  if(!pans.length){host.style.display='none';return;}
+  host.style.display='flex';
+  const idx=curPanel[curScreen]||0;
+  const showNom=bande.onglets_nom!==false;
+  const ec=bande.couleur||'#4fc3f7';
+  const mkArr=(txt,dir)=>{
+    const b=el('button','arr',txt);
+    b.addEventListener('click',()=>{
+      curPanel[curScreen]=(idx+dir+pans.length)%pans.length;
+      renderBands(scr); renderPanel(pans[curPanel[curScreen]]);
+    });
+    return b;
+  };
+  const tabs=el('div','tabs');
+  pans.forEach((p,i)=>{
+    const b=el('button',i===idx?'on':'',showNom?p:p.slice(0,3));
+    b.style.setProperty('--ec',ec);
+    if(i===idx)b.style.borderColor=ec;
+    b.addEventListener('click',()=>{
+      curPanel[curScreen]=i; renderBands(scr); renderPanel(pans[i]);
+    });
+    tabs.appendChild(b);
+  });
+  /* flèches : aux extrémités ou groupées, selon la config */
+  if((bande.fleches||'extrémités')==='groupées'){
+    host.appendChild(mkArr('◀',-1)); host.appendChild(mkArr('▶',1));
+    host.appendChild(tabs);
+  }else{
+    host.appendChild(mkArr('◀',-1)); host.appendChild(tabs); host.appendChild(mkArr('▶',1));
+  }
+}
+
+/* ---------- onglets d'écrans ---------- */
+function renderScreens(){
+  const host=document.getElementById('screenTabs');
+  host.innerHTML='';
+  (DECK.layout_data.ecrans||[]).forEach((s,i)=>{
+    const b=el('button',i===curScreen?'on':'','#'+s.num+' '+(s.nom||''));
+    b.addEventListener('click',()=>{
+      curScreen=i; renderScreens();
+      renderBands(DECK.layout_data.ecrans[i]);
+      const pans=DECK.layout_data.ecrans[i].panneaux||[];
+      renderPanel(pans[curPanel[i]||0]);
+    });
+    host.appendChild(b);
+  });
+}
+
+/* ---------- boucle de chargement ---------- */
+function applyDeck(d){
+  DECK=d;
+  document.getElementById('appName').textContent=d.app||'StarCommand';
+  document.getElementById('ver').textContent=d.version?('V '+d.version):'';
+  document.getElementById('layName').textContent=d.layout||'';
+  document.title='StarCommand — '+(d.layout||'Deck');
+  if(curScreen>=(d.layout_data.ecrans||[]).length)curScreen=0;
+  renderScreens();
+  const scr=(d.layout_data.ecrans||[])[curScreen]||{};
+  renderBands(scr);
+  renderPanel((scr.panneaux||[])[curPanel[curScreen]||0]);
+}
+async function pull(){
+  try{
+    const r=await fetch('/api/deck');
+    const d=await r.json();
+    if(JSON.stringify(d)!==JSON.stringify(DECK))applyDeck(d);
+    document.getElementById('dot').style.background='var(--ok)';
+  }catch(e){
+    document.getElementById('dot').style.background='var(--bad)';
+  }
+}
+pull(); setInterval(pull,8000); setInterval(report,5000);
+
+/* animation légère des jauges / LED (mock télémétrie) */
+setInterval(()=>{
+  document.querySelectorAll('.track .fill').forEach(f=>{
+    const base=+f.dataset.base||50;
+    f.style.width=Math.max(3,Math.min(100,base+(Math.random()*8-4)))+'%';
+  });
+  document.querySelectorAll('.led').forEach(l=>{
+    if(Math.random()<0.15){
+      const on=l.dataset.on==='1'?'0':'1'; l.dataset.on=on;
+      l.style.background=on==='1'?l.dataset.color:'#39241f';
+    }
+  });
+},900);
+
+/* navigation au swipe entre les écrans */
+let tx=null;
+addEventListener('touchstart',e=>{tx=e.touches[0].clientX;},{passive:true});
+addEventListener('touchend',e=>{
+  if(tx==null||!DECK)return;
+  const dx=e.changedTouches[0].clientX-tx; tx=null;
+  if(Math.abs(dx)<60)return;
+  const n=(DECK.layout_data.ecrans||[]).length;
+  curScreen=(curScreen+(dx<0?1:-1)+n)%n;
+  renderScreens();
+  const scr=DECK.layout_data.ecrans[curScreen];
+  renderBands(scr); renderPanel((scr.panneaux||[])[curPanel[curScreen]||0]);
+},{passive:true});
+</script>
+</body>
+</html>

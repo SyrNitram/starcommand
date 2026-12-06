@@ -71,3 +71,31 @@ Au démarrage de séance, toute lecture d'image faisait planter le tour
 
 - **F.1.0 — Fork initial** : copie saine de la vA.0.7, identité séparée (mutex/port/version),
   doc interne créée, harness de test + premières captures.
+---
+
+## F.1.2 — Page web compagnon (2e écran) — 2026-12-07
+
+**Décisions :**
+- Nouvelle page `web/deck.html` servie sur `/` (remplace le simple « Connecté » ;
+  le signaling `/report` est conservé et intégré à la page).
+- API : `GET /api/deck` (layout actif + panneaux référencés), `POST /api/action`
+  (boutons pressés depuis le deck → notification tray via hook `set_action_hook`).
+- Le deck suit l'esprit des specs : cockpit sombre, accent cyan, mosaïque de
+  boutons/icônes par panneau, bande de navigation (onglets, flèches aux
+  extrémités ou groupées selon la config écran), swipe entre les écrans,
+  mock télémétrie animé (jauges/LED) en attendant la vraie télémétrie gRPC.
+- Poll `/api/deck` toutes les 8 s : les modifications de design faites sur le PC
+  se répercutent sur le téléphone sans rechargement manuel.
+- Outil de test : `tests/shoot_web.py` (Playwright/Chromium, installé dans le venv)
+  capture la page en portrait téléphone et paysage PC. Vérifié par vision :
+  rendu conforme, actions reçues côté serveur.
+
+**Correctifs UI (même session) :**
+- Panneaux rendus à l'échelle des écrans dans le designer layout (grille « fit »).
+- Types d'éléments legacy (Bouton/Jauge/Label/Slider) + moderne acceptés partout.
+- Annonciateurs (indicator/value) rendus en pastilles colorées.
+- Listes des designers alignées en haut ; cartes de la page principale compactes ;
+  scrollbars au thème ; bouton « Mode » assez large pour son texte ;
+  état `:checked` des boutons stylé ; données des layouts corrigées
+  (écrans côte à côte au lieu de superposés).
+- `build_exe.bat` : nom StarCommandFork, `--add-data "web;web"`, python du venv.
