@@ -613,6 +613,9 @@ class MainWindow(QMainWindow):
         lay_title_row.addStretch(1)
         self.cmb_layout_main = QComboBox()
         self.cmb_layout_main.addItems(list(LAYOUTS.keys()))
+        _def_main = load_config().get("layout")
+        if _def_main in LAYOUTS:
+            self.cmb_layout_main.setCurrentText(_def_main)
         self.cmb_layout_main.setFixedWidth(170)
         self.cmb_layout_main.currentIndexChanged.connect(self._refresh_layout_lists)
         lay_title_row.addWidget(self.cmb_layout_main)
@@ -1029,6 +1032,9 @@ class SettingsWindow(QMainWindow):
         row_lay.addWidget(QLabel("Layout par défaut à l'allumage :"))
         self.cmb_default_layout = QComboBox()
         self.cmb_default_layout.addItems(list(LAYOUTS.keys()))
+        _def = load_config().get("layout")
+        if _def in LAYOUTS:
+            self.cmb_default_layout.setCurrentText(_def)
         row_lay.addWidget(self.cmb_default_layout, 1)
         lay_gen.addLayout(row_lay)
         lay.addWidget(grp_gen)
@@ -1317,8 +1323,12 @@ class ScreenRect(QFrame):
         tl.setContentsMargins(0, 0, 0, 0)
         tl.setSpacing(2)
         for i, p in enumerate(panneaux):
-            tab = QPushButton(p if onglets_nom else "▪")
+            label = p if onglets_nom else "▪"
+            if onglets_nom and len(label) > 9:
+                label = label[:8] + "…"
+            tab = QPushButton(label)
             tab.setObjectName("tab")
+            tab.setToolTip(p)
             tab.setFixedHeight(max(12, int(22 * cs)))
             tf = tab.font()
             tf.setPointSize(max(6, int(10 * cs)))
