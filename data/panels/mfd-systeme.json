@@ -1,0 +1,211 @@
+{
+  "id": "mfd-systeme",
+  "name": "MFD Système",
+  "created": 1795991175.7921145,
+  "grid": {
+    "cols": 8,
+    "rows": 4
+  },
+  "elements": [
+    {
+      "id": "sys-name",
+      "type": "indicator",
+      "kind": "value",
+      "x": 0,
+      "y": 0,
+      "w": 4,
+      "h": 1,
+      "label": "VAISSEAU",
+      "path": "vehicle.name",
+      "decimals": 0,
+      "unit": "",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "sys-class",
+      "type": "indicator",
+      "kind": "value",
+      "x": 4,
+      "y": 0,
+      "w": 4,
+      "h": 1,
+      "label": "CLASSE",
+      "path": "vehicle.class",
+      "decimals": 0,
+      "unit": "",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "sys-type",
+      "type": "indicator",
+      "kind": "value",
+      "x": 0,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "TYPE",
+      "path": "vehicle.type",
+      "decimals": 0,
+      "unit": "",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "sys-manuf",
+      "type": "indicator",
+      "kind": "value",
+      "x": 2,
+      "y": 1,
+      "w": 4,
+      "h": 1,
+      "label": "FABRIQUANT",
+      "path": "vehicle.manufacturer",
+      "decimals": 0,
+      "unit": "",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "sys-lights",
+      "type": "indicator",
+      "kind": "bool",
+      "x": 6,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "PHARES",
+      "path": "vehicle.lights",
+      "color": "#ffb74d"
+    },
+    {
+      "id": "sys-doors",
+      "type": "indicator",
+      "kind": "value",
+      "x": 0,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "PORTES",
+      "path": "vehicle.doors_open",
+      "decimals": 0,
+      "unit": "",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "sys-locked",
+      "type": "indicator",
+      "kind": "value",
+      "x": 2,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "VERROU",
+      "path": "vehicle.doors_locked",
+      "decimals": 0,
+      "unit": "",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "sys-mode",
+      "type": "indicator",
+      "kind": "value",
+      "x": 4,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "MODE",
+      "path": "vehicle.master_mode",
+      "decimals": 0,
+      "unit": "",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "sys-qstate",
+      "type": "indicator",
+      "kind": "value",
+      "x": 6,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "QDRIVE",
+      "path": "vehicle.quantum_state",
+      "decimals": 0,
+      "unit": "",
+      "color": "#b39ddb"
+    },
+    {
+      "id": "sys-btn-doors",
+      "type": "button",
+      "x": 0,
+      "y": 3,
+      "w": 2,
+      "h": 1,
+      "label": "PORTES",
+      "icon": "🚪",
+      "color": "#4fc3f7",
+      "ptt": false,
+      "bind": {
+        "kind": "function",
+        "id": "game.action",
+        "params": {
+          "action": "toggle_doors"
+        }
+      }
+    },
+    {
+      "id": "sys-btn-lights",
+      "type": "button",
+      "x": 2,
+      "y": 3,
+      "w": 2,
+      "h": 1,
+      "label": "PHARES",
+      "icon": "💡",
+      "color": "#ffb74d",
+      "ptt": false,
+      "bind": {
+        "kind": "function",
+        "id": "game.action",
+        "params": {
+          "action": "toggle_lights"
+        }
+      }
+    },
+    {
+      "id": "sys-btn-nav",
+      "type": "button",
+      "x": 4,
+      "y": 3,
+      "w": 2,
+      "h": 1,
+      "label": "NAV",
+      "icon": "🧭",
+      "color": "#4fc3f7",
+      "ptt": false,
+      "bind": {
+        "kind": "function",
+        "id": "game.action",
+        "params": {
+          "action": "master_mode_nav"
+        }
+      }
+    },
+    {
+      "id": "sys-btn-stealth",
+      "type": "button",
+      "x": 6,
+      "y": 3,
+      "w": 2,
+      "h": 1,
+      "label": "STEALTH",
+      "icon": "🌫️",
+      "color": "#b39ddb",
+      "ptt": false,
+      "bind": {
+        "kind": "function",
+        "id": "game.action",
+        "params": {
+          "action": "master_mode_stealth"
+        }
+      }
+    }
+  ]
+}

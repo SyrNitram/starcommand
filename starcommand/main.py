@@ -6,8 +6,9 @@ import asyncio
 import logging
 import sys
 from pathlib import Path
-
 import uvicorn
+import webbrowser
+import time
 
 from . import __version__
 from .api import build_api
@@ -31,6 +32,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--data-dir", default=str(Path(__file__).resolve().parent.parent / "data"),
                    help="dossier de données (config, captures)")
     p.add_argument("--log-level", default="INFO")
+    p.add_argument("--no-browser", action="store_true", help="ne pas ouvrir automatiquement le navigateur")
     return p.parse_args(argv)
 
 
@@ -58,17 +60,15 @@ class StarCommand:
         self.routines = RoutineEngine(self.ctx)
         self.app = build_api(self.ctx, self.telemetry, self.routines, self.config)
 
-        # événements -> journal + diffusion
         self.events.subscribe("*", self._on_event)
 
-        # PTT -> capture vocale (la compréhension STT/LLM est en dehors du périmètre)
         self.voice = VoiceCapture(data_dir / "voice")
         self.events.subscribe("ui.ptt_start", self._on_ptt_start)
         self.events.subscribe("ui.ptt_stop", self._on_ptt_stop)
 
     async def _on_event(self, event) -> None:
         if event.name.startswith(("ui.", "routine.")):
-            return  # bruit normal, pas loggé
+            return
         data = f" {event.data}" if event.data else ""
         await self.ctx.log(f"événement : {event.name}{data}")
 
@@ -83,13 +83,20 @@ class StarCommand:
             self.state.set("local.voice_last", path)
             self.events.publish("voice.recorded", {"path": path})
             await self.ctx.log(f"voix : enregistrement {Path(path).name}")
+
     async def run(self) -> None:
         config = uvicorn.Config(self.app, host=self.args.host, port=self.args.port,
                                 log_level="warning", lifespan="on")
         server = uvicorn.Server(config)
         telemetry_task = asyncio.create_task(self.telemetry.run(), name="telemetry")
         try:
-            await server.serve()
+            task = asyncio.create_task(server.serve())
+            # Attendre que le serveur soit prêt, puis ouvrir le navigateur
+            while not server.started:
+                await asyncio.sleep(0.05)
+            if not self.args.no_browser:
+                webbrowser.open(f"http://{self.args.host}:{self.args.port}/qr")
+            await task
         finally:
             self.telemetry.stop()
             await self.voice.close()

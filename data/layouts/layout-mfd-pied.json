@@ -1,0 +1,43 @@
+{
+  "id": "layout-mfd-pied",
+  "name": "MFD À Pied",
+  "created": 1795991175.7939394,
+  "screens": [
+    {
+      "index": 1,
+      "name": "Casque",
+      "panels": [
+        "mfd-pied",
+        "mfd-vitals"
+      ],
+      "active": 0,
+      "nav": {
+        "orientation": "horizontal",
+        "show_arrows": true,
+        "show_tabs": true,
+        "swipe": true,
+        "arrow_position": "ends",
+        "tab_color": "#4fc3f7",
+        "arrow_color": "#4fc3f7"
+      }
+    },
+    {
+      "index": 2,
+      "name": "Terrain",
+      "panels": [
+        "mfd-position",
+        "mfd-alertes"
+      ],
+      "active": 0,
+      "nav": {
+        "orientation": "horizontal",
+        "show_arrows": true,
+        "show_tabs": true,
+        "swipe": true,
+        "arrow_position": "ends",
+        "tab_color": "#4fc3f7",
+        "arrow_color": "#4fc3f7"
+      }
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "id": "layout-mfd-vaisseau",
+  "name": "MFD Vaisseau",
+  "created": 1795991175.793936,
+  "screens": [
+    {
+      "index": 1,
+      "name": "Vol",
+      "panels": [
+        "mfd-navigation",
+        "mfd-systeme",
+        "mfd-puissance"
+      ],
+      "active": 0,
+      "nav": {
+        "orientation": "horizontal",
+        "show_arrows": true,
+        "show_tabs": true,
+        "swipe": true,
+        "arrow_position": "ends",
+        "tab_color": "#4fc3f7",
+        "arrow_color": "#4fc3f7"
+      }
+    },
+    {
+      "index": 2,
+      "name": "Combat",
+      "panels": [
+        "mfd-boucliers",
+        "mfd-armement",
+        "mfd-alertes"
+      ],
+      "active": 2,
+      "nav": {
+        "orientation": "horizontal",
+        "show_arrows": true,
+        "show_tabs": true,
+        "swipe": true,
+        "arrow_position": "ends",
+        "tab_color": "#4fc3f7",
+        "arrow_color": "#4fc3f7"
+      }
+    }
+  ]
+}

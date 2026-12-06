@@ -1,0 +1,70 @@
+{
+  "id": "test-e2e-3",
+  "name": "test e2e",
+  "created": 1795869570.1839535,
+  "mode": "once",
+  "steps": [
+    {
+      "type": "call",
+      "target": "state.set",
+      "params": {
+        "path": "local.test_a",
+        "value": 1
+      }
+    },
+    {
+      "type": "wait",
+      "seconds": 0.2
+    },
+    {
+      "type": "if",
+      "cond": {
+        "path": "actor.uec",
+        "op": ">",
+        "value": 0
+      },
+      "then": [
+        {
+          "type": "call",
+          "target": "state.set",
+          "params": {
+            "path": "local.test_b",
+            "value": "cond_ok"
+          }
+        }
+      ],
+      "else": [
+        {
+          "type": "call",
+          "target": "state.set",
+          "params": {
+            "path": "local.test_b",
+            "value": "cond_ko"
+          }
+        }
+      ]
+    },
+    {
+      "type": "loop",
+      "count": 3,
+      "steps": [
+        {
+          "type": "call",
+          "target": "state.set",
+          "params": {
+            "path": "local.test_count",
+            "value": "$local.test_count"
+          }
+        }
+      ]
+    },
+    {
+      "type": "call",
+      "target": "state.set",
+      "params": {
+        "path": "local.test_done",
+        "value": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "id": "mfd-position",
+  "name": "MFD Position",
+  "created": 1795991175.7921088,
+  "grid": {
+    "cols": 8,
+    "rows": 4
+  },
+  "elements": [
+    {
+      "id": "pos-loc",
+      "type": "indicator",
+      "kind": "value",
+      "x": 0,
+      "y": 0,
+      "w": 8,
+      "h": 1,
+      "label": "POSITION",
+      "path": "actor.location",
+      "decimals": 0,
+      "unit": "",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "pos-jur",
+      "type": "indicator",
+      "kind": "value",
+      "x": 0,
+      "y": 1,
+      "w": 4,
+      "h": 1,
+      "label": "JURIDICTION",
+      "path": "actor.jurisdiction",
+      "decimals": 0,
+      "unit": "",
+      "color": "#ffb74d"
+    },
+    {
+      "id": "pos-armistice",
+      "type": "indicator",
+      "kind": "value",
+      "x": 4,
+      "y": 1,
+      "w": 4,
+      "h": 1,
+      "label": "ARMISTICE",
+      "path": "actor.armistice",
+      "decimals": 0,
+      "unit": "",
+      "color": "#ffb74d"
+    },
+    {
+      "id": "pos-contract",
+      "type": "indicator",
+      "kind": "value",
+      "x": 0,
+      "y": 2,
+      "w": 4,
+      "h": 1,
+      "label": "CONTRAT",
+      "path": "actor.contract_title",
+      "decimals": 0,
+      "unit": "",
+      "color": "#81c784"
+    },
+    {
+      "id": "pos-progress",
+      "type": "indicator",
+      "kind": "value",
+      "x": 4,
+      "y": 2,
+      "w": 4,
+      "h": 1,
+      "label": "PROGRESSION",
+      "path": "actor.contract_progress",
+      "decimals": 0,
+      "unit": "",
+      "color": "#81c784"
+    },
+    {
+      "id": "pos-objective",
+      "type": "indicator",
+      "kind": "value",
+      "x": 0,
+      "y": 3,
+      "w": 8,
+      "h": 1,
+      "label": "OBJECTIF",
+      "path": "actor.contract_objective",
+      "decimals": 0,
+      "unit": "",
+      "color": "#4fc3f7"
+    }
+  ]
+}

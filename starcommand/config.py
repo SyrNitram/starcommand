@@ -16,7 +16,7 @@ from typing import Any, Callable, Optional
 
 log = logging.getLogger("starcommand.config")
 
-ENTITIES = ("panels", "layouts", "functions", "routines")
+ENTITIES = ("panels", "layouts", "functions", "routines", "mfds")
 
 
 def _slug(name: str) -> str:
@@ -31,6 +31,7 @@ class ConfigStore:
         self.layouts: dict[str, dict] = {}
         self.functions: dict[str, dict] = {}
         self.routines: dict[str, dict] = {}
+        self.mfds: dict[str, dict] = {}
         self.settings: dict[str, Any] = {}
         self.on_change: Optional[Callable[[str, str], None]] = None  # (entity, id)
         self._load_all()
@@ -58,6 +59,8 @@ class ConfigStore:
                 self.settings = {}
         if not self.panels and not self.layouts:
             self._seed_defaults()
+        if not self.mfds:
+            self._seed_default_mfds()
 
     def _save(self, entity: str, item: dict) -> None:
         d = self._entity_dir(entity)
@@ -170,6 +173,44 @@ class ConfigStore:
         return self.list("routines")
 
     # ------------------------------------------------------------------ seed initial
+    def _seed_default_mfds(self) -> None:
+        self.create("mfds", "MFD Navigation", {
+            "screens": [{
+                "index": 1,
+                "name": "Navigation",
+                "panels": ["ind-ship", "ind-altitude", "ind-heading", "btn-nav-next"],
+                "active": 0,
+                "nav": {"orientation": "horizontal", "show_arrows": True, "show_tabs": True},
+            }],
+        })
+        self.create("mfds", "MFD Energy", {
+            "screens": [{
+                "index": 1,
+                "name": "Énergie",
+                "panels": ["ind-power", "ind-h2-fuel", "ind-q-fuel", "ind-boost", "ind-shields"],
+                "active": 0,
+                "nav": {"orientation": "horizontal", "show_arrows": True, "show_tabs": True},
+            }],
+        })
+        self.create("mfds", "MFD Armement", {
+            "screens": [{
+                "index": 1,
+                "name": "Armement",
+                "panels": ["btn-weapons", "btn-countermeasures", "ind-weapons-preset", "ind-shields-level"],
+                "active": 0,
+                "nav": {"orientation": "horizontal", "show_arrows": True, "show_tabs": True},
+            }],
+        })
+        self.create("mfds", "MFD Crew", {
+            "screens": [{
+                "index": 1,
+                "name": "Équipage",
+                "panels": ["ind-health", "ind-oxygen", "ind-heart-rate", "ind-player-name"],
+                "active": 0,
+                "nav": {"orientation": "horizontal", "show_arrows": True, "show_tabs": True},
+            }],
+        })
+
     def _seed_defaults(self) -> None:
         panel = self.create("panels", "Principal", {
             "grid": {"cols": 8, "rows": 4},

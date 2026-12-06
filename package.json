@@ -1,0 +1,28 @@
+{
+  "name": "starcommand",
+  "version": "1.0.0",
+  "description": "Assistant **Star Citizen** : un **host** Python sur le PC de jeu + une **app compagnon** (navigateur, sur un ou plusieurs téléphones/tablettes) qui transforme vos appareils en **deck de contrôle** — boutons, indicateurs en direct, routines et commande vocale.",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SyrNitram/starcommand.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/SyrNitram/starcommand/issues"
+  },
+  "homepage": "https://github.com/SyrNitram/starcommand#readme",
+  "dependencies": {
+    "jsdom": "^31.0.1",
+    "ws": "^8.23.1"
+  }
+}

@@ -1,0 +1,223 @@
+{
+  "id": "mfd-boucliers",
+  "name": "MFD Boucliers",
+  "created": 1795991175.792073,
+  "grid": {
+    "cols": 8,
+    "rows": 4
+  },
+  "elements": [
+    {
+      "id": "shd-shields",
+      "type": "indicator",
+      "kind": "bar",
+      "x": 0,
+      "y": 0,
+      "w": 4,
+      "h": 1,
+      "label": "BOUCLIER",
+      "path": "vehicle.shields",
+      "min": 0,
+      "max": 100,
+      "unit": "",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "shd-health",
+      "type": "indicator",
+      "kind": "bar",
+      "x": 4,
+      "y": 0,
+      "w": 4,
+      "h": 1,
+      "label": "STRUCTURE",
+      "path": "vehicle.health",
+      "min": 0,
+      "max": 100,
+      "unit": "",
+      "color": "#81c784"
+    },
+    {
+      "id": "shd-ann-shld",
+      "type": "indicator",
+      "kind": "value",
+      "x": 0,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "AN SHLD",
+      "path": "vehicle.annunciators.shld",
+      "decimals": 0,
+      "unit": "",
+      "color": "#ffb74d"
+    },
+    {
+      "id": "shd-ann-cool",
+      "type": "indicator",
+      "kind": "value",
+      "x": 2,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "AN COOL",
+      "path": "vehicle.annunciators.cool",
+      "decimals": 0,
+      "unit": "",
+      "color": "#ffb74d"
+    },
+    {
+      "id": "shd-gunfire",
+      "type": "indicator",
+      "kind": "bool",
+      "x": 4,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "TIR",
+      "path": "feedback.gunfire",
+      "color": "#e57373"
+    },
+    {
+      "id": "shd-shaker",
+      "type": "indicator",
+      "kind": "bool",
+      "x": 6,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "SEC.",
+      "path": "feedback.stick_shaker",
+      "color": "#e57373"
+    },
+    {
+      "id": "shd-qstate",
+      "type": "indicator",
+      "kind": "value",
+      "x": 0,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "QDRIVE",
+      "path": "vehicle.quantum_state",
+      "decimals": 0,
+      "unit": "",
+      "color": "#b39ddb"
+    },
+    {
+      "id": "shd-qeta",
+      "type": "indicator",
+      "kind": "value",
+      "x": 2,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "ETA Q",
+      "path": "vehicle.quantum_eta",
+      "decimals": 0,
+      "unit": " s",
+      "color": "#b39ddb"
+    },
+    {
+      "id": "shd-ann-qdrv",
+      "type": "indicator",
+      "kind": "value",
+      "x": 4,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "AN QDRV",
+      "path": "vehicle.annunciators.qdrv",
+      "decimals": 0,
+      "unit": "",
+      "color": "#ffb74d"
+    },
+    {
+      "id": "shd-boostcrit",
+      "type": "indicator",
+      "kind": "bool",
+      "x": 6,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "BOOST CRIT",
+      "path": "vehicle.boost_critical",
+      "color": "#e57373"
+    },
+    {
+      "id": "shd-btn-shields",
+      "type": "button",
+      "x": 0,
+      "y": 3,
+      "w": 2,
+      "h": 1,
+      "label": "BOUCLIER",
+      "icon": "🛡️",
+      "color": "#4fc3f7",
+      "ptt": false,
+      "bind": {
+        "kind": "function",
+        "id": "game.action",
+        "params": {
+          "action": "toggle_shields"
+        }
+      }
+    },
+    {
+      "id": "shd-btn-boost",
+      "type": "button",
+      "x": 2,
+      "y": 3,
+      "w": 2,
+      "h": 1,
+      "label": "BOOST",
+      "icon": "⚡",
+      "color": "#ffb74d",
+      "ptt": false,
+      "bind": {
+        "kind": "function",
+        "id": "game.action",
+        "params": {
+          "action": "boost_engage"
+        }
+      }
+    },
+    {
+      "id": "shd-btn-boostoff",
+      "type": "button",
+      "x": 4,
+      "y": 3,
+      "w": 2,
+      "h": 1,
+      "label": "BOOST OFF",
+      "icon": "⚡",
+      "color": "#e57373",
+      "ptt": false,
+      "bind": {
+        "kind": "function",
+        "id": "game.action",
+        "params": {
+          "action": "boost_disengage"
+        }
+      }
+    },
+    {
+      "id": "shd-btn-eject",
+      "type": "button",
+      "x": 6,
+      "y": 3,
+      "w": 2,
+      "h": 1,
+      "label": "ÉJECTION",
+      "icon": "🪂",
+      "color": "#e57373",
+      "ptt": false,
+      "bind": {
+        "kind": "function",
+        "id": "game.action",
+        "params": {
+          "action": "eject"
+        }
+      }
+    }
+  ]
+}

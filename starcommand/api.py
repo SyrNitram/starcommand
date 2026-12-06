@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, HTMLResponse
 
 from . import __version__
 from .config import ENTITIES, ConfigStore
@@ -47,22 +47,23 @@ def build_api(
     app = FastAPI(title="StarCommand", version=__version__)
     clients: set[Client] = set()
 
-    # ------------------------------------------------------------------ diffusion
     async def broadcast(payload: dict) -> None:
         for client in list(clients):
             await client.send(payload)
 
-    ctx.broadcast = broadcast  # injecte la diffusion dans le contexte
+    ctx.broadcast = broadcast
 
     def on_event_ws(event) -> None:
         asyncio.ensure_future(broadcast({"type": "event", "event": event.name,
                                         "data": event.data, "ts": event.ts}))
+
     ctx.events.subscribe("*", on_event_ws)
 
     def on_config_change(entity: str, item_id: str) -> None:
         asyncio.ensure_future(broadcast({"type": "config_changed", "entity": entity, "id": item_id}))
+
     config.on_change = on_config_change
-    # ------------------------------------------------------------------ boucle de push état
+
     async def state_push_loop() -> None:
         last: dict[str, Any] = {}
         while True:
@@ -89,7 +90,6 @@ def build_api(
         client = Client(ws)
         clients.add(client)
         ctx.state.set("system.clients", len(clients))
-        # snapshot initial complet
         snap = ctx.state.snapshot()
         snap["__host"] = {"clients": len(clients), "telemetry_connected": telemetry.connected,
                           "frames": telemetry.frames_received}
@@ -177,7 +177,6 @@ def build_api(
                 inst = RoutineInstance(routines, {"id": target_id, "name": func.get("name"), "mode": "once"})
                 await execute_steps(func.get("steps", []), ctx, inst)
                 return {"ok": True, "result": None}
-            # kind == "function"
             fn = ctx.functions.get(target_id)
             if fn is None:
                 return {"ok": False, "error": f"fonction inconnue : {target_id!r}"}
@@ -257,6 +256,10 @@ def build_api(
     for entity in ENTITIES:
         _entity_routes(entity)
 
+    @app.get("/api/mfd/layouts")
+    async def api_mfd_layouts() -> JSONResponse:
+        return JSONResponse(config.list("mfds"))
+
     @app.get("/api/settings")
     async def api_settings() -> JSONResponse:
         return JSONResponse(config.settings)
@@ -294,7 +297,7 @@ def build_api(
     async def api_capture(body: Optional[dict] = None) -> JSONResponse:
         body = body or {}
         path = await asyncio.to_thread(ctx.screen.capture, body.get("mode", "full"),
-                                       body.get("region"), body.get("name"))
+                                      body.get("region"), body.get("name"))
         return JSONResponse({"ok": True, "path": path})
 
     # ------------------------------------------------------------------ UI compagnon
@@ -317,5 +320,22 @@ def build_api(
         if path.exists():
             return FileResponse(path)
         return JSONResponse({"error": "icon introuvable"}, status_code=404)
+
+    @app.get("/qr")
+    async def qr_page() -> HTMLResponse:
+        """Page affichant le QR code vers l'URL de l'API compagnon."""
+        html = """<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StarCommand — Connexion</title></head>
+<body style="font-family: system-ui, sans-serif; padding: 2rem; text-align: center;">
+<h1>StarCommand Companion</h1>
+<p>Scannez le QR code ou copiez l'adresse :</p>
+<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=http%3A%2F%2F127.0.0.1%3A8090%2F" alt="QR Code" style="width:180px;">
+<p><code>http://127.0.0.1:8090/</code></p>
+<button onclick="window.location.href='http://127.0.0.1:8090/'">Ouvrir l'interface</button>
+</body>
+</html>"""
+        return HTMLResponse(content=html, status_code=200)
 
     return app

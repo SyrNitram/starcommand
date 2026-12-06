@@ -1,0 +1,23 @@
+{
+  "id": "mfd-navigation",
+  "name": "MFD Navigation",
+  "created": 1795990442.419838,
+  "screens": [
+    {
+      "index": 1,
+      "name": "Navigation",
+      "panels": [
+        "ind-ship",
+        "ind-altitude",
+        "ind-heading",
+        "btn-nav-next"
+      ],
+      "active": 0,
+      "nav": {
+        "orientation": "horizontal",
+        "show_arrows": true,
+        "show_tabs": true
+      }
+    }
+  ]
+}

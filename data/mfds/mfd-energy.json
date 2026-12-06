@@ -1,0 +1,24 @@
+{
+  "id": "mfd-energy",
+  "name": "MFD Energy",
+  "created": 1795990442.4202006,
+  "screens": [
+    {
+      "index": 1,
+      "name": "Énergie",
+      "panels": [
+        "ind-power",
+        "ind-h2-fuel",
+        "ind-q-fuel",
+        "ind-boost",
+        "ind-shields"
+      ],
+      "active": 0,
+      "nav": {
+        "orientation": "horizontal",
+        "show_arrows": true,
+        "show_tabs": true
+      }
+    }
+  ]
+}

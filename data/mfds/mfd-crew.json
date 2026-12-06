@@ -1,0 +1,23 @@
+{
+  "id": "mfd-crew",
+  "name": "MFD Crew",
+  "created": 1795990442.420984,
+  "screens": [
+    {
+      "index": 1,
+      "name": "Équipage",
+      "panels": [
+        "ind-health",
+        "ind-oxygen",
+        "ind-heart-rate",
+        "ind-player-name"
+      ],
+      "active": 0,
+      "nav": {
+        "orientation": "horizontal",
+        "show_arrows": true,
+        "show_tabs": true
+      }
+    }
+  ]
+}

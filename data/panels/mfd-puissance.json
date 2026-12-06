@@ -1,0 +1,267 @@
+{
+  "id": "mfd-puissance",
+  "name": "MFD Puissance",
+  "created": 1795991175.7920666,
+  "grid": {
+    "cols": 8,
+    "rows": 5
+  },
+  "elements": [
+    {
+      "id": "pwr-shields",
+      "type": "indicator",
+      "kind": "bar",
+      "x": 0,
+      "y": 0,
+      "w": 4,
+      "h": 1,
+      "label": "BOUCLIER",
+      "path": "vehicle.shields",
+      "min": 0,
+      "max": 100,
+      "unit": "",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "pwr-health",
+      "type": "indicator",
+      "kind": "bar",
+      "x": 4,
+      "y": 0,
+      "w": 4,
+      "h": 1,
+      "label": "STRUCTURE",
+      "path": "vehicle.health",
+      "min": 0,
+      "max": 100,
+      "unit": "",
+      "color": "#81c784"
+    },
+    {
+      "id": "pwr-plants",
+      "type": "indicator",
+      "kind": "bool",
+      "x": 0,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "RÉACTEURS",
+      "path": "vehicle.power.powerplants",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "pwr-engines",
+      "type": "indicator",
+      "kind": "bool",
+      "x": 2,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "MOTEURS",
+      "path": "vehicle.power.engines",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "pwr-weapons",
+      "type": "indicator",
+      "kind": "bool",
+      "x": 4,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "ARMES",
+      "path": "vehicle.power.weapons",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "pwr-coolers",
+      "type": "indicator",
+      "kind": "bool",
+      "x": 6,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "REFROID.",
+      "path": "vehicle.power.coolers",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "pwr-life",
+      "type": "indicator",
+      "kind": "bool",
+      "x": 0,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "VIE",
+      "path": "vehicle.power.life_support",
+      "color": "#81c784"
+    },
+    {
+      "id": "pwr-grav",
+      "type": "indicator",
+      "kind": "bool",
+      "x": 2,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "GRAVITÉ",
+      "path": "vehicle.power.gravity_generators",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "pwr-sensors",
+      "type": "indicator",
+      "kind": "bool",
+      "x": 4,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "CAPTEURS",
+      "path": "vehicle.power.sensors",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "pwr-shgen",
+      "type": "indicator",
+      "kind": "bool",
+      "x": 6,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "BCL GEN",
+      "path": "vehicle.power.shield_generators",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "pwr-shem",
+      "type": "indicator",
+      "kind": "bool",
+      "x": 0,
+      "y": 3,
+      "w": 2,
+      "h": 1,
+      "label": "BCL ÉMT",
+      "path": "vehicle.power.shield_emitters",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "pwr-ann-pwr",
+      "type": "indicator",
+      "kind": "value",
+      "x": 2,
+      "y": 3,
+      "w": 2,
+      "h": 1,
+      "label": "AN PWR",
+      "path": "vehicle.annunciators.pwr",
+      "decimals": 0,
+      "unit": "",
+      "color": "#ffb74d"
+    },
+    {
+      "id": "pwr-ann-wpn",
+      "type": "indicator",
+      "kind": "value",
+      "x": 4,
+      "y": 3,
+      "w": 2,
+      "h": 1,
+      "label": "AN WPN",
+      "path": "vehicle.annunciators.wpn",
+      "decimals": 0,
+      "unit": "",
+      "color": "#ffb74d"
+    },
+    {
+      "id": "pwr-ann-thr",
+      "type": "indicator",
+      "kind": "value",
+      "x": 6,
+      "y": 3,
+      "w": 2,
+      "h": 1,
+      "label": "AN THR",
+      "path": "vehicle.annunciators.thr",
+      "decimals": 0,
+      "unit": "",
+      "color": "#ffb74d"
+    },
+    {
+      "id": "pwr-btn-engines",
+      "type": "button",
+      "x": 0,
+      "y": 4,
+      "w": 2,
+      "h": 1,
+      "label": "MOTEURS",
+      "icon": "🔥",
+      "color": "#4fc3f7",
+      "ptt": false,
+      "bind": {
+        "kind": "function",
+        "id": "game.action",
+        "params": {
+          "action": "toggle_engines"
+        }
+      }
+    },
+    {
+      "id": "pwr-btn-coolers",
+      "type": "button",
+      "x": 2,
+      "y": 4,
+      "w": 2,
+      "h": 1,
+      "label": "REFROID.",
+      "icon": "❄️",
+      "color": "#4fc3f7",
+      "ptt": false,
+      "bind": {
+        "kind": "function",
+        "id": "game.action",
+        "params": {
+          "action": "toggle_coolers"
+        }
+      }
+    },
+    {
+      "id": "pwr-btn-life",
+      "type": "button",
+      "x": 4,
+      "y": 4,
+      "w": 2,
+      "h": 1,
+      "label": "VIE",
+      "icon": "❤️",
+      "color": "#81c784",
+      "ptt": false,
+      "bind": {
+        "kind": "function",
+        "id": "game.action",
+        "params": {
+          "action": "toggle_life_support"
+        }
+      }
+    },
+    {
+      "id": "pwr-btn-grav",
+      "type": "button",
+      "x": 6,
+      "y": 4,
+      "w": 2,
+      "h": 1,
+      "label": "GRAVITÉ",
+      "icon": "🌀",
+      "color": "#4fc3f7",
+      "ptt": false,
+      "bind": {
+        "kind": "function",
+        "id": "game.action",
+        "params": {
+          "action": "toggle_gravity"
+        }
+      }
+    }
+  ]
+}

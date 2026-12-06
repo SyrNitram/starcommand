@@ -1,0 +1,296 @@
+{
+  "id": "mfd-navigation",
+  "name": "MFD Navigation",
+  "created": 1795991175.7920582,
+  "grid": {
+    "cols": 8,
+    "rows": 5
+  },
+  "elements": [
+    {
+      "id": "nav-speed",
+      "type": "indicator",
+      "kind": "value",
+      "x": 0,
+      "y": 0,
+      "w": 4,
+      "h": 1,
+      "label": "VITESSE",
+      "path": "vehicle.speed",
+      "decimals": 0,
+      "unit": " m/s",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "nav-alt",
+      "type": "indicator",
+      "kind": "value",
+      "x": 4,
+      "y": 0,
+      "w": 2,
+      "h": 1,
+      "label": "ALT",
+      "path": "vehicle.altitude",
+      "decimals": 0,
+      "unit": " m",
+      "color": "#ffb74d"
+    },
+    {
+      "id": "nav-hdg",
+      "type": "indicator",
+      "kind": "value",
+      "x": 6,
+      "y": 0,
+      "w": 2,
+      "h": 1,
+      "label": "HDG",
+      "path": "vehicle.heading",
+      "decimals": 0,
+      "unit": "°",
+      "color": "#ffb74d"
+    },
+    {
+      "id": "nav-vs",
+      "type": "indicator",
+      "kind": "value",
+      "x": 0,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "VS",
+      "path": "vehicle.vertical_speed",
+      "decimals": 0,
+      "unit": " m/s",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "nav-g",
+      "type": "indicator",
+      "kind": "value",
+      "x": 2,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "G",
+      "path": "vehicle.g_force",
+      "decimals": 1,
+      "unit": " G",
+      "color": "#ffb74d"
+    },
+    {
+      "id": "nav-h2",
+      "type": "indicator",
+      "kind": "bar",
+      "x": 4,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "H2",
+      "path": "vehicle.h2_fuel",
+      "min": 0,
+      "max": 100,
+      "unit": "",
+      "color": "#81c784"
+    },
+    {
+      "id": "nav-q",
+      "type": "indicator",
+      "kind": "bar",
+      "x": 6,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "Q",
+      "path": "vehicle.q_fuel",
+      "min": 0,
+      "max": 100,
+      "unit": "",
+      "color": "#b39ddb"
+    },
+    {
+      "id": "nav-boostres",
+      "type": "indicator",
+      "kind": "bar",
+      "x": 0,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "BOOST",
+      "path": "vehicle.boost_reserves",
+      "min": 0,
+      "max": 100,
+      "unit": "",
+      "color": "#ffb74d"
+    },
+    {
+      "id": "nav-boost",
+      "type": "indicator",
+      "kind": "bool",
+      "x": 2,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "BOOST",
+      "path": "vehicle.boost_engaged",
+      "color": "#ffb74d"
+    },
+    {
+      "id": "nav-gear",
+      "type": "indicator",
+      "kind": "value",
+      "x": 4,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "TRAINES",
+      "path": "vehicle.gear",
+      "decimals": 0,
+      "unit": "",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "nav-vtol",
+      "type": "indicator",
+      "kind": "value",
+      "x": 6,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "VTOL",
+      "path": "vehicle.vtol",
+      "decimals": 0,
+      "unit": "",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "nav-landed",
+      "type": "indicator",
+      "kind": "bool",
+      "x": 0,
+      "y": 3,
+      "w": 2,
+      "h": 1,
+      "label": "AT TERRAIN",
+      "path": "vehicle.landed",
+      "color": "#81c784"
+    },
+    {
+      "id": "nav-mode",
+      "type": "indicator",
+      "kind": "value",
+      "x": 2,
+      "y": 3,
+      "w": 2,
+      "h": 1,
+      "label": "MODE",
+      "path": "vehicle.master_mode",
+      "decimals": 0,
+      "unit": "",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "nav-radalt",
+      "type": "indicator",
+      "kind": "value",
+      "x": 4,
+      "y": 3,
+      "w": 2,
+      "h": 1,
+      "label": "RADAR",
+      "path": "vehicle.radar_altitude",
+      "decimals": 0,
+      "unit": " m",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "nav-atmos",
+      "type": "indicator",
+      "kind": "value",
+      "x": 6,
+      "y": 3,
+      "w": 2,
+      "h": 1,
+      "label": "ATMOS",
+      "path": "vehicle.atmos_density",
+      "decimals": 2,
+      "unit": "",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "nav-btn-boost",
+      "type": "button",
+      "x": 0,
+      "y": 4,
+      "w": 2,
+      "h": 1,
+      "label": "BOOST",
+      "icon": "⚡",
+      "color": "#ffb74d",
+      "ptt": false,
+      "bind": {
+        "kind": "function",
+        "id": "game.action",
+        "params": {
+          "action": "boost_engage"
+        }
+      }
+    },
+    {
+      "id": "nav-btn-boostoff",
+      "type": "button",
+      "x": 2,
+      "y": 4,
+      "w": 2,
+      "h": 1,
+      "label": "BOOST OFF",
+      "icon": "⚡",
+      "color": "#e57373",
+      "ptt": false,
+      "bind": {
+        "kind": "function",
+        "id": "game.action",
+        "params": {
+          "action": "boost_disengage"
+        }
+      }
+    },
+    {
+      "id": "nav-btn-gear",
+      "type": "button",
+      "x": 4,
+      "y": 4,
+      "w": 2,
+      "h": 1,
+      "label": "TRAINES",
+      "icon": "🛬",
+      "color": "#4fc3f7",
+      "ptt": false,
+      "bind": {
+        "kind": "function",
+        "id": "game.action",
+        "params": {
+          "action": "toggle_landing_gear"
+        }
+      }
+    },
+    {
+      "id": "nav-btn-lights",
+      "type": "button",
+      "x": 6,
+      "y": 4,
+      "w": 2,
+      "h": 1,
+      "label": "PHARES",
+      "icon": "💡",
+      "color": "#ffb74d",
+      "ptt": false,
+      "bind": {
+        "kind": "function",
+        "id": "game.action",
+        "params": {
+          "action": "toggle_lights"
+        }
+      }
+    }
+  ]
+}

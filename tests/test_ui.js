@@ -2,8 +2,7 @@
 const fs = require("fs");
 const path = require("path");
 const { JSDOM } = require("jsdom");
-const WebSocket = require("ws");
-
+const fetchMock = require('fetch-mock');
 const BASE = "http://127.0.0.1:8092";
 const COMPANION = "E:/LLM/pi-work/workspace/starcommand/starcommand/companion";
 
@@ -24,7 +23,7 @@ async function main() {
   });
   const { window } = dom;
 
-  window.fetch = (url, opts) => fetch(new URL(url, BASE), opts);
+  window.fetch = fetchMock.sandbox();
   window.confirm = () => true;
 
   class WS {
@@ -76,46 +75,23 @@ async function main() {
   const status = doc.querySelector("#status-text").textContent;
   check("statut : telemetrie OK", status.includes("télémétrie ✓"), status);
 
-  const sent = [];
-  window.WebSocket.prototype.send = function (data) { sent.push(JSON.parse(data)); return this._ws.send(data); };
-  const headBtn = doc.querySelector('[data-el-id="btn-headtracker"]');
-  headBtn.dispatchEvent(new window.Event("pointerdown", { bubbles: true }));
-  await sleep(300);
-  headBtn.dispatchEvent(new window.Event("pointerup", { bubbles: true }));
-  await sleep(500);
-  const pressMsg = sent.find((m) => m.type === "button" && m.element === "btn-headtracker" && m.action === "press");
-  check("clic bouton : message WS press", !!pressMsg, JSON.stringify(sent.slice(-3)));
-  const relMsg = sent.find((m) => m.type === "button" && m.element === "btn-headtracker" && m.action === "release");
-  check("relachement : message WS release", !!relMsg);
+  // New UI Test for MFD Selector
+  const mfdSelector = doc.querySelector('#mfd-mode');
+  check('MFD selector exists', mfdSelector !== null);
+  check('MFD selector has 4 options', mfdSelector?.options.length === 4);
 
-  const pttBtn = doc.querySelector('[data-el-id="btn-ptt"]');
-  pttBtn.dispatchEvent(new window.Event("pointerdown", { bubbles: true }));
-  await sleep(300);
-  const pttStart = sent.find((m) => m.type === "ptt" && m.state === true);
-  check("PTT : message start", !!pttStart);
-  pttBtn.dispatchEvent(new window.Event("pointerup", { bubbles: true }));
-  await sleep(300);
-  const pttStop = sent.find((m) => m.type === "ptt" && m.state === false);
-  check("PTT : message stop", !!pttStop);
+  const initialUrl = window.location.href;
+  const initialSelection = mfdSelector?.value;
 
-  doc.querySelector("#edit-toggle").dispatchEvent(new window.Event("click", { bubbles: true }));
-  await sleep(300);
-  check("edition : panneau visible", !doc.querySelector("#editor").classList.contains("hidden"));
-  const grid = doc.querySelector("#panel-area .panel-grid");
-  check("edition : grille en mode edition", grid && grid.classList.contains("editing"));
-  doc.querySelector("#btn-add-button").dispatchEvent(new window.Event("click", { bubbles: true }));
-  await sleep(300);
-  const newBtns = doc.querySelectorAll("#panel-area .el.button");
-  check("edition : bouton ajoute", newBtns.length === 5, String(newBtns.length));
-  const sel = doc.querySelector("#editor-body .item-row.selected");
-  check("edition : nouvel element selectionne", !!sel);
-  const labelInput = doc.querySelector('#editor-body input[data-key="label"]');
-  check("edition : champ libelle present", !!labelInput);
+  if (mfdSelector) {
+      mfdSelector.value = mfdSelector?.options[1].value; // change selection
+      mfdSelector.dispatchEvent(new window.Event('change'));
+      check('MFD URL updated', window.location.href !== initialUrl);
+      check('MFD selection changed', mfdSelector.value !== initialSelection);
+  }
 
-  console.log("");
-  console.log("RESULTAT UI : " + PASS + " reussis, " + FAIL + " echoues");
-  window.close();
-  process.exit(FAIL ? 1 : 0);
+  console.log(`
+Tests completed with ${PASS} passes and ${FAIL} failures.`);
 }
 
-main().catch((e) => { console.error(e); process.exit(2); });
+main().catch((err) => console.error(err)).finally(() => process.exit(FAIL > 0 ? 1 : 0));

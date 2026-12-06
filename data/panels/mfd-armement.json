@@ -1,0 +1,239 @@
+{
+  "id": "mfd-armement",
+  "name": "MFD Armement",
+  "created": 1795991175.7920785,
+  "grid": {
+    "cols": 8,
+    "rows": 4
+  },
+  "elements": [
+    {
+      "id": "wpn-preset",
+      "type": "indicator",
+      "kind": "value",
+      "x": 0,
+      "y": 0,
+      "w": 4,
+      "h": 1,
+      "label": "PRÉSET",
+      "path": "weapons.preset",
+      "decimals": 0,
+      "unit": "",
+      "color": "#ffb74d"
+    },
+    {
+      "id": "wpn-presetidx",
+      "type": "indicator",
+      "kind": "value",
+      "x": 4,
+      "y": 0,
+      "w": 2,
+      "h": 1,
+      "label": "PRÉSET #",
+      "path": "weapons.preset_index",
+      "decimals": 0,
+      "unit": "",
+      "color": "#ffb74d"
+    },
+    {
+      "id": "wpn-pwr",
+      "type": "indicator",
+      "kind": "bool",
+      "x": 6,
+      "y": 0,
+      "w": 2,
+      "h": 1,
+      "label": "ARMES",
+      "path": "vehicle.power.weapons",
+      "color": "#4fc3f7"
+    },
+    {
+      "id": "wpn-ann-wpn",
+      "type": "indicator",
+      "kind": "value",
+      "x": 0,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "AN WPN",
+      "path": "vehicle.annunciators.wpn",
+      "decimals": 0,
+      "unit": "",
+      "color": "#ffb74d"
+    },
+    {
+      "id": "wpn-ann-hit",
+      "type": "indicator",
+      "kind": "value",
+      "x": 2,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "AN HIT",
+      "path": "vehicle.annunciators.hit",
+      "decimals": 0,
+      "unit": "",
+      "color": "#e57373"
+    },
+    {
+      "id": "wpn-ann-misl",
+      "type": "indicator",
+      "kind": "value",
+      "x": 4,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "AN MISL",
+      "path": "vehicle.annunciators.misl",
+      "decimals": 0,
+      "unit": "",
+      "color": "#e57373"
+    },
+    {
+      "id": "wpn-ann-prox",
+      "type": "indicator",
+      "kind": "value",
+      "x": 6,
+      "y": 1,
+      "w": 2,
+      "h": 1,
+      "label": "AN PROX",
+      "path": "vehicle.annunciators.prox",
+      "decimals": 0,
+      "unit": "",
+      "color": "#ffb74d"
+    },
+    {
+      "id": "wpn-ann-radr",
+      "type": "indicator",
+      "kind": "value",
+      "x": 0,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "AN RADR",
+      "path": "vehicle.annunciators.radr",
+      "decimals": 0,
+      "unit": "",
+      "color": "#ffb74d"
+    },
+    {
+      "id": "wpn-ann-qdrv",
+      "type": "indicator",
+      "kind": "value",
+      "x": 2,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "AN QDRV",
+      "path": "vehicle.annunciators.qdrv",
+      "decimals": 0,
+      "unit": "",
+      "color": "#ffb74d"
+    },
+    {
+      "id": "wpn-ann-cool",
+      "type": "indicator",
+      "kind": "value",
+      "x": 4,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "AN COOL",
+      "path": "vehicle.annunciators.cool",
+      "decimals": 0,
+      "unit": "",
+      "color": "#ffb74d"
+    },
+    {
+      "id": "wpn-ann-pwr",
+      "type": "indicator",
+      "kind": "value",
+      "x": 6,
+      "y": 2,
+      "w": 2,
+      "h": 1,
+      "label": "AN PWR",
+      "path": "vehicle.annunciators.pwr",
+      "decimals": 0,
+      "unit": "",
+      "color": "#ffb74d"
+    },
+    {
+      "id": "wpn-btn-weapons",
+      "type": "button",
+      "x": 0,
+      "y": 3,
+      "w": 2,
+      "h": 1,
+      "label": "ARMES",
+      "icon": "🔫",
+      "color": "#ffb74d",
+      "ptt": false,
+      "bind": {
+        "kind": "function",
+        "id": "game.action",
+        "params": {
+          "action": "toggle_weapons"
+        }
+      }
+    },
+    {
+      "id": "wpn-btn-next",
+      "type": "button",
+      "x": 2,
+      "y": 3,
+      "w": 2,
+      "h": 1,
+      "label": "PRÉSET +",
+      "icon": "➡️",
+      "color": "#4fc3f7",
+      "ptt": false,
+      "bind": {
+        "kind": "function",
+        "id": "game.action",
+        "params": {
+          "action": "weapons_preset_next"
+        }
+      }
+    },
+    {
+      "id": "wpn-btn-prev",
+      "type": "button",
+      "x": 4,
+      "y": 3,
+      "w": 2,
+      "h": 1,
+      "label": "PRÉSET −",
+      "icon": "⬅️",
+      "color": "#4fc3f7",
+      "ptt": false,
+      "bind": {
+        "kind": "function",
+        "id": "game.action",
+        "params": {
+          "action": "weapons_preset_prev"
+        }
+      }
+    },
+    {
+      "id": "wpn-btn-turret",
+      "type": "button",
+      "x": 6,
+      "y": 3,
+      "w": 2,
+      "h": 1,
+      "label": "TURR.",
+      "icon": "🎯",
+      "color": "#4fc3f7",
+      "ptt": false,
+      "bind": {
+        "kind": "function",
+        "id": "game.action",
+        "params": {
+          "action": "turret_light_amplify"
+        }
+      }
+    }
+  ]
+}

@@ -3,7 +3,7 @@
 
 // --------------------------------------------------------------------------- état global
 const params = new URLSearchParams(location.search);
-const config = { panels: [], layouts: [], routines: [], functions: [] };
+const config = { panels: [], layouts: [], routines: [], functions: [], mfds: [] };
 let liveState = {};
 let layout = null;
 let screenIdx = 0;
@@ -14,12 +14,19 @@ let wsRetry = 0;
 let selectedElementId = null;
 let editorTab = "elements";
 let gameActions = [];
+let mfdMode = params.get("mfd") || null;
 
 const BUILTIN_FUNCTIONS = [
   "key.tap", "key.press", "key.release", "game.action", "state.set", "state.clear",
   "audio.set_default", "audio.list", "screen.capture", "wait", "event.emit",
   "log", "toast", "window.focus", "app.launch", "noop",
 ];
+const MFD_IDS = {
+  navigation: "mfd_navigation",
+  energy: "mfd_energy",
+  armament: "mfd_armament",
+  crew: "mfd_crew"
+};
 
 // --------------------------------------------------------------------------- helpers DOM
 const $ = (id) => document.getElementById(id);
@@ -37,6 +44,20 @@ function h(tag, attrs = {}, ...children) {
 function getPath(obj, path) {
   if (!path || obj == null) return undefined;
   if (path in obj) return obj[path]; // clé plate (dot-path)
+  // clé plate dont la valeur est un dict : "vehicle.power" -> {engines:..}
+  // "vehicle.power.engines" doit résoudre dans le dict, pas dans un objet imbriqué.
+  const parts = path.split(".");
+  for (let i = parts.length - 1; i >= 1; i--) {
+    const flatKey = parts.slice(0, i).join(".");
+    if (flatKey in obj) {
+      let v = obj[flatKey];
+      for (let j = i; j < parts.length; j++) {
+        if (v == null) return undefined;
+        v = v[parts[j]];
+      }
+      return v;
+    }
+  }
   return path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj); // imbriquée
 }
 function fmtValue(value, el) {
@@ -59,10 +80,42 @@ async function loadConfig() {
   config.layouts = await get("/api/layouts");
   config.routines = await get("/api/routines");
   config.functions = await get("/api/functions");
+  await loadMfdLayouts();
   try { gameActions = (await get("/api/actions")).actions || []; } catch { gameActions = []; }
+}
+async function loadMfdLayouts() {
+  try {
+    const r = await fetch("/api/mfd/layouts");
+    config.mfds = (await r.json()) || [];
+  } catch (e) {
+    config.mfds = [];
+  }
+}
+function renderMfdSelector() {
+  const sel = $("mfd-mode");
+  if (!sel) return;
+  sel.addEventListener("change", () => {
+    const v = sel.value;
+    history.replaceState(null, "", "?mfd=" + v);
+    selectLayout();
+    renderNav();
+    renderPanel();
+    renderEditor();
+  });
 }
 
 function selectLayout() {
+  if (mfdMode && config.mfds) {
+    const found = config.mfds.find((l) => l.id === MFD_IDS[mfdMode] || l.id === mfdMode);
+    if (found) {
+      layout = found;
+      const wantedScreen = parseInt(params.get("screen") || "1", 10);
+      screenIdx = Math.min(Math.max(0, wantedScreen - 1), layout.screens.length - 1);
+      const screen = layout.screens[screenIdx];
+      activePanelIdx = Math.min(screen.active || 0, Math.max(0, screen.panels.length - 1));
+      return;
+    }
+  }
   const wanted = params.get("layout");
   layout = (wanted && config.layouts.find((l) => l.id === wanted)) || config.layouts[0] || null;
   if (!layout) return;
@@ -710,6 +763,7 @@ function setEditMode(on) {
   setupEditor();
   await loadConfig();
   selectLayout();
+  renderMfdSelector();
   renderNav();
   renderPanel();
   setEditMode(editMode);

@@ -1,0 +1,23 @@
+{
+  "id": "mfd-armement",
+  "name": "MFD Armement",
+  "created": 1795990442.4207687,
+  "screens": [
+    {
+      "index": 1,
+      "name": "Armement",
+      "panels": [
+        "btn-weapons",
+        "btn-countermeasures",
+        "ind-weapons-preset",
+        "ind-shields-level"
+      ],
+      "active": 0,
+      "nav": {
+        "orientation": "horizontal",
+        "show_arrows": true,
+        "show_tabs": true
+      }
+    }
+  ]
+}
