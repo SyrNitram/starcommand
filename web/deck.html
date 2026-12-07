@@ -68,6 +68,10 @@
 
   footer{flex:none;display:flex;align-items:center;gap:8px;padding:4px 14px 8px;
     color:var(--dim);font-size:10px}
+  .idwrap{display:flex;gap:6px}
+  .idwrap input{background:var(--panel);border:1px solid var(--line);border-radius:6px;
+    color:var(--txt);font-size:10px;padding:3px 8px;width:110px;outline:none}
+  .idwrap input:focus{border-color:var(--cyan)}
   #toast{flex:1;opacity:0;transition:opacity .3s;color:var(--cyan)}
   #toast.show{opacity:1}
 </style>
@@ -88,6 +92,10 @@
 </div>
 <footer>
   <span id="devInfo">…</span>
+  <span class="idwrap">
+    <input id="devName" placeholder="nom (ex : Pixel 8)" maxlength="24">
+    <input id="devSize" placeholder="taille (ex : 6,1&quot;)" maxlength="8">
+  </span>
   <span id="toast"></span>
 </footer>
 
@@ -102,7 +110,16 @@ function report(){
   const w=Math.round(screen.width*dpr), h=Math.round(screen.height*dpr);
   const o=(screen.orientation&&screen.orientation.type)||(window.orientation||0);
   document.getElementById('devInfo').textContent=w+' × '+h+' · '+o;
-  fetch('/report?w='+w+'&h='+h+'&o='+encodeURIComponent(o)+'&ua='+encodeURIComponent(navigator.userAgent));
+  const nom=(localStorage.getItem('scf_nom')||'').trim();
+  const pouce=(localStorage.getItem('scf_pouce')||'').trim();
+  fetch('/report?w='+w+'&h='+h+'&o='+encodeURIComponent(o)
+    +'&nom='+encodeURIComponent(nom)+'&pouce='+encodeURIComponent(pouce)
+    +'&ua='+encodeURIComponent(navigator.userAgent));
+}
+for(const [id,key] of [['devName','scf_nom'],['devSize','scf_pouce']]){
+  const el=document.getElementById(id);
+  el.value=localStorage.getItem(key)||'';
+  el.addEventListener('input',()=>{localStorage.setItem(key,el.value.trim());report();});
 }
 report();
 if(screen.orientation&&screen.orientation.addEventListener)

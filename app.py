@@ -412,6 +412,8 @@ class _Handler(BaseHTTPRequestHandler):
                 "w": q.get("w", ["?"])[0],
                 "h": q.get("h", ["?"])[0],
                 "o": q.get("o", ["?"])[0],
+                "nom": q.get("nom", [""])[0].strip(),
+                "pouce": q.get("pouce", [""])[0].strip(),
                 "ua": q.get("ua", [""])[0],
                 "last_seen": time.time(),
             }
@@ -735,11 +737,14 @@ class MainWindow(QMainWindow):
             spin.setFixedWidth(64)
             spin.setToolTip("Numéro d'écran (éditable)")
             row.addWidget(spin)
-            nom = QLabel(known["nom"] if known else d["ip"])
+            nom = QLabel(known["nom"] if known else (d.get("nom") or d["ip"]))
             nom.setObjectName("dev")
             nom.setMinimumWidth(90)
             row.addWidget(nom, 1)
-            info = QLabel(f"{d['w']}×{d['h']} · {d['o']}")
+            info_txt = f"{d['w']}×{d['h']} · {d['o']}"
+            if d.get("pouce"):
+                info_txt += f" · {d['pouce']}"
+            info = QLabel(info_txt)
             info.setObjectName("dev")
             row.addWidget(info)
             btn_save_dev = QPushButton()
@@ -760,10 +765,10 @@ class MainWindow(QMainWindow):
             return
         KNOWN_DEVICES.append({
             "ip": d["ip"],
-            "nom": d["ip"],
+            "nom": d.get("nom") or d["ip"],
             "orientation": d["o"],
             "numero": 0,
-            "taille": "—",
+            "taille": d.get("pouce") or "—",
             "format": f"{d['w']}×{d['h']}",
         })
         self.refresh_devices()

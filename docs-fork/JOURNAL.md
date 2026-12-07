@@ -158,3 +158,18 @@ harness relancé (tous les checks OK).
 - **Cohabitation fork/original vérifiée en réel** : les deux apps lancées
   simultanément → deux fenêtres (« StarCommand Fork » + « StarCommand »),
   deux serveurs (8091 / 8090) tous deux en 200. Mutex et ports distincts = OK.
+
+---
+
+## F.2.3 — Identification de l'appareil depuis la page web — 2026-12-07
+
+- Le footer de `web/deck.html` a deux champs « nom (ex : Pixel 8) » et « taille
+  (ex : 6,1") », persistés en `localStorage`, envoyés au `/report`.
+- Le serveur les stocke dans `DEVICES` ; le menu principal affiche le nom et la
+  taille de l'appareil détecté (capture `12_report_nom.png` : « Pixel Test ·
+  6,1" »), et « Enregistrer dans les appareils connus » reprend nom + taille
+  au lieu de l'IP brute.
+- Incident de process : un `taskkill //IM python.exe` trop large a tué les
+  processus python de Basalt à côté du serveur de dev. Le backend lui-même
+  (basalt.exe, port 8421) a survécu — santé vérifiée. À ne plus faire : tuer
+  par nom d'image, toujours tuer par PID.
