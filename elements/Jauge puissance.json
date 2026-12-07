@@ -1,8 +1,0 @@
-{
-  "type": "Jauge",
-  "fonction": "afficher_valeur",
-  "props": {
-    "min": 0,
-    "max": 100
-  }
-}

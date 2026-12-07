@@ -1,0 +1,10 @@
+{
+  "type": "indicator",
+  "nom": "HDG",
+  "fonction": "vehicle.physics.heading",
+  "props": {
+    "kind": "value",
+    "unit": "°",
+    "color": "#ffb74d"
+  }
+}

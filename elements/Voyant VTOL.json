@@ -1,0 +1,9 @@
+{
+  "type": "indicator",
+  "nom": "VTOL",
+  "fonction": "vehicle.annunciators.vtol",
+  "props": {
+    "kind": "bool",
+    "color": "#4fc3f7"
+  }
+}

@@ -2,242 +2,112 @@
   "elements": [
     {
       "type": "indicator",
-      "nom": "PRÉSET",
-      "fonction": "weapons.preset",
+      "nom": "LAS I",
+      "fonction": "vehicle.weapons.ammo.laser1",
       "props": {
-        "kind": "value",
+        "kind": "bar",
         "x": 0,
         "y": 0,
-        "w": 4,
+        "w": 2,
         "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#ffb74d"
+        "min": 0,
+        "max": 100,
+        "color": "#e57373"
       }
     },
     {
       "type": "indicator",
-      "nom": "PRÉSET #",
-      "fonction": "weapons.preset_index",
+      "nom": "LAS II",
+      "fonction": "vehicle.weapons.ammo.laser2",
       "props": {
-        "kind": "value",
+        "kind": "bar",
+        "x": 2,
+        "y": 0,
+        "w": 2,
+        "h": 1,
+        "min": 0,
+        "max": 100,
+        "color": "#e57373"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "MSL",
+      "fonction": "vehicle.weapons.ammo.missile",
+      "props": {
+        "kind": "bar",
         "x": 4,
         "y": 0,
         "w": 2,
         "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
+        "min": 0,
+        "max": 100,
         "color": "#ffb74d"
       }
     },
     {
       "type": "indicator",
-      "nom": "ARMES",
-      "fonction": "vehicle.power.weapons",
+      "nom": "BAL",
+      "fonction": "vehicle.weapons.ammo.ballistic",
       "props": {
-        "kind": "bool",
-        "x": 6,
-        "y": 0,
+        "kind": "bar",
+        "x": 0,
+        "y": 1,
         "w": 2,
         "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#4fc3f7"
+        "min": 0,
+        "max": 100,
+        "color": "#81c784"
       }
     },
     {
       "type": "indicator",
-      "nom": "AN WPN",
+      "nom": "WPN",
       "fonction": "vehicle.annunciators.wpn",
       "props": {
-        "kind": "value",
-        "x": 0,
-        "y": 1,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#ffb74d"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "AN HIT",
-      "fonction": "vehicle.annunciators.hit",
-      "props": {
-        "kind": "value",
+        "kind": "bool",
         "x": 2,
         "y": 1,
         "w": 2,
         "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
         "color": "#e57373"
       }
     },
     {
       "type": "indicator",
-      "nom": "AN MISL",
-      "fonction": "vehicle.annunciators.misl",
+      "nom": "THR",
+      "fonction": "vehicle.annunciators.thr",
       "props": {
-        "kind": "value",
+        "kind": "bool",
         "x": 4,
         "y": 1,
         "w": 2,
         "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "TIR",
+      "fonction": "vehicle.actions.weapon.fire",
+      "props": {
+        "x": 0,
+        "y": 2,
+        "w": 3,
+        "h": 1,
         "color": "#e57373"
       }
     },
     {
-      "type": "indicator",
-      "nom": "AN PROX",
-      "fonction": "vehicle.annunciators.prox",
-      "props": {
-        "kind": "value",
-        "x": 6,
-        "y": 1,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#ffb74d"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "AN RADR",
-      "fonction": "vehicle.annunciators.radr",
-      "props": {
-        "kind": "value",
-        "x": 0,
-        "y": 2,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#ffb74d"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "AN QDRV",
-      "fonction": "vehicle.annunciators.qdrv",
-      "props": {
-        "kind": "value",
-        "x": 2,
-        "y": 2,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#ffb74d"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "AN COOL",
-      "fonction": "vehicle.annunciators.cool",
-      "props": {
-        "kind": "value",
-        "x": 4,
-        "y": 2,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#ffb74d"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "AN PWR",
-      "fonction": "vehicle.annunciators.pwr",
-      "props": {
-        "kind": "value",
-        "x": 6,
-        "y": 2,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#ffb74d"
-      }
-    },
-    {
       "type": "button",
-      "nom": "ARMES",
-      "fonction": "",
+      "nom": "ARME +",
+      "fonction": "vehicle.actions.weapon.cycle",
       "props": {
-        "kind": null,
-        "x": 0,
-        "y": 3,
-        "w": 2,
+        "x": 3,
+        "y": 2,
+        "w": 3,
         "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
         "color": "#ffb74d"
-      }
-    },
-    {
-      "type": "button",
-      "nom": "PRÉSET +",
-      "fonction": "",
-      "props": {
-        "kind": null,
-        "x": 2,
-        "y": 3,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#4fc3f7"
-      }
-    },
-    {
-      "type": "button",
-      "nom": "PRÉSET −",
-      "fonction": "",
-      "props": {
-        "kind": null,
-        "x": 4,
-        "y": 3,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#4fc3f7"
-      }
-    },
-    {
-      "type": "button",
-      "nom": "TURR.",
-      "fonction": "",
-      "props": {
-        "kind": null,
-        "x": 6,
-        "y": 3,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#4fc3f7"
       }
     }
   ]

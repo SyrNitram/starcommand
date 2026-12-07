@@ -1,0 +1,11 @@
+{
+  "type": "indicator",
+  "nom": "BOUCLIER",
+  "fonction": "vehicle.shields.front",
+  "props": {
+    "kind": "bar",
+    "min": 0,
+    "max": 100,
+    "color": "#4fc3f7"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "type": "button",
+  "nom": "TRAINES",
+  "fonction": "vehicle.actions.gear.toggle",
+  "props": {
+    "color": "#4fc3f7"
+  }
+}

@@ -11,8 +11,8 @@
       },
       "panneaux": [
         "MFD Navigation",
-        "MFD Système",
-        "MFD Puissance"
+        "MFD Puissance",
+        "MFD Armement"
       ]
     },
     {
@@ -26,8 +26,23 @@
       },
       "panneaux": [
         "MFD Boucliers",
-        "MFD Armement",
-        "MFD Alertes"
+        "MFD Alertes",
+        "MFD Position"
+      ]
+    },
+    {
+      "num": 3,
+      "nom": "Système",
+      "bande": {
+        "position": "haut",
+        "fleches": "extrémités",
+        "onglets_nom": true,
+        "couleur": "#4fc3f7"
+      },
+      "panneaux": [
+        "MFD Système",
+        "MFD Vitalité",
+        "MFD Configuration"
       ]
     }
   ],
@@ -39,16 +54,16 @@
       "ratio": "16:9",
       "orientation": "paysage",
       "num_ecran": 1,
-      "nom": "Vol"
+      "nom": "Écran PC"
     },
     {
-      "x": 980,
+      "x": 440,
       "y": 20,
-      "pouce": 27,
-      "ratio": "16:9",
-      "orientation": "paysage",
+      "pouce": 11,
+      "ratio": "4:3",
+      "orientation": "portrait",
       "num_ecran": 2,
-      "nom": "Combat"
+      "nom": "Tablette"
     }
   ]
 }

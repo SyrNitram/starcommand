@@ -1,0 +1,8 @@
+{
+  "type": "button",
+  "nom": "PHARES",
+  "fonction": "vehicle.actions.lights.toggle",
+  "props": {
+    "color": "#ffb74d"
+  }
+}

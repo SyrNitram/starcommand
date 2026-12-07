@@ -1,0 +1,8 @@
+{
+  "type": "button",
+  "nom": "BOOST",
+  "fonction": "vehicle.actions.boost.toggle",
+  "props": {
+    "color": "#ffb74d"
+  }
+}

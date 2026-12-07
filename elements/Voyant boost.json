@@ -1,0 +1,9 @@
+{
+  "type": "indicator",
+  "nom": "BOOST",
+  "fonction": "vehicle.annunciators.boost",
+  "props": {
+    "kind": "bool",
+    "color": "#ffb74d"
+  }
+}

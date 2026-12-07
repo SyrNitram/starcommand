@@ -1,16 +1,52 @@
 {
   "elements": [
     {
-      "type": "Label",
-      "nom": "Configuration",
-      "fonction": "",
-      "props": {}
+      "type": "button",
+      "nom": "MODE",
+      "fonction": "vehicle.actions.mode.cycle",
+      "props": {
+        "x": 0,
+        "y": 0,
+        "w": 2,
+        "h": 1,
+        "color": "#4fc3f7"
+      }
     },
     {
-      "type": "Slider",
-      "nom": "Sensibilité",
-      "fonction": "regler_sensibilite",
-      "props": {}
+      "type": "button",
+      "nom": "FEUX",
+      "fonction": "vehicle.actions.lights.toggle",
+      "props": {
+        "x": 2,
+        "y": 0,
+        "w": 2,
+        "h": 1,
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "TRAIN",
+      "fonction": "vehicle.actions.gear.toggle",
+      "props": {
+        "x": 0,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "button",
+      "nom": "VTOL",
+      "fonction": "vehicle.actions.vtol.toggle",
+      "props": {
+        "x": 2,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "color": "#4fc3f7"
+      }
     }
   ]
 }

@@ -2,30 +2,30 @@
   "ecrans": [
     {
       "num": 1,
-      "nom": "Casque",
+      "nom": "Combinaison",
       "bande": {
         "position": "haut",
         "fleches": "extrémités",
         "onglets_nom": true,
-        "couleur": "#4fc3f7"
+        "couleur": "#81c784"
       },
       "panneaux": [
         "MFD À Pied",
-        "MFD Vitalité"
+        "MFD Alertes"
       ]
     },
     {
       "num": 2,
-      "nom": "Terrain",
+      "nom": "Visière",
       "bande": {
         "position": "haut",
         "fleches": "extrémités",
         "onglets_nom": true,
-        "couleur": "#4fc3f7"
+        "couleur": "#81c784"
       },
       "panneaux": [
-        "MFD Position",
-        "MFD Alertes"
+        "MFD À Pied",
+        "MFD Configuration"
       ]
     }
   ],
@@ -37,16 +37,16 @@
       "ratio": "16:9",
       "orientation": "paysage",
       "num_ecran": 1,
-      "nom": "Casque"
+      "nom": "Écran PC"
     },
     {
-      "x": 980,
+      "x": 440,
       "y": 20,
-      "pouce": 27,
-      "ratio": "16:9",
-      "orientation": "paysage",
+      "pouce": 6.1,
+      "ratio": "9:20",
+      "orientation": "portrait",
       "num_ecran": 2,
-      "nom": "Terrain"
+      "nom": "Téléphone"
     }
   ]
 }

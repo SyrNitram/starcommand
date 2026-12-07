@@ -173,3 +173,31 @@ harness relancé (tous les checks OK).
   processus python de Basalt à côté du serveur de dev. Le backend lui-même
   (basalt.exe, port 8421) a survécu — santé vérifiée. À ne plus faire : tuer
   par nom d'image, toujours tuer par PID.
+
+## F.3.0 — bridge télémétrie/actions + contenu SC d'office + cohérence designer → surfaces (8 déc.)
+
+- `bridge.py` : interface `TelemetrySource` (SimTelemetry dérives lisses par canal,
+  GrpcTelemetry stub `sc.game.telemetry.v1`) + `ActionSink` (LogSink journal/tray,
+  GameSink stub) + `Bridge.telemetry_for()` / `Bridge.send()`. Catalogue `CHANNELS`
+  (physique, puissance, boucliers, armement, announceurs, combinaison, commandes) et
+  `COMMANDS`.
+- `app.py` : `BRIDGE` singleton ; `/api/deck` embarque `telemetry` (canaux utilisés par
+  les panneaux du layout actif) + `commands` ; `/api/action` passe par `BRIDGE.send`
+  (fonction + valeur) ; `PanelGridWidget` binde afficheurs/voyants/jauges sur leur
+  canal (rafraîchissement 1 s) et émet ses boutons/sliders via `on_action` ;
+  `ScreenRect` et le designer de panneau câblés sur `Controller.send_action` ;
+  designer de panneau : détail par instance (nom, type, fonction éditable, kind,
+  unité, couleur, x/y/w/h, min/max) — EX-5.
+- `defaults.py` + `tools/write_defaults.py` : contenu par défaut EX-8 (10 panneaux MFD
+  SC, 13 éléments réutilisables, 4 layouts) — source unique, dumpée en JSON dans
+  panels/ elements/ layouts/ (purge des anciens mocks).
+- `web/deck.html` : EX-1 strict — vue layout 2D retirée ; affichages bindés sur
+  `DECK.telemetry[fonction]` ; boutons/sliders envoient `fonction` + `value`.
+- Démo/mockup retirés : `tests/demo.py`, `docs-fork/screenshots/demo/`,
+  `docs-fork/presentation.html` supprimés.
+- Harness : +6 checks (télémétrie bridge, payload deck, action journalisée avec
+  fonction, afficheur bindé, clic bouton → action, fonction par instance, preview →
+  action). Tous verts.
+- Exe onedir rebuildé et validé en réel : fenêtre, QR, layout SC, `/api/deck` avec
+  41 canaux télémétrie, `/api/action` → notification tray « MFD Puissance › BOOST ».
+- Incident noté : `>>>` (JS) invalide en Python — right shift = `>>`.

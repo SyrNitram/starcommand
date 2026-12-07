@@ -1,0 +1,10 @@
+{
+  "type": "indicator",
+  "nom": "VITESSE",
+  "fonction": "vehicle.physics.speed",
+  "props": {
+    "kind": "value",
+    "unit": " m/s",
+    "color": "#4fc3f7"
+  }
+}

@@ -68,24 +68,6 @@
   .row{display:flex;align-items:center;gap:6px;width:100%}
   .val{font-size:13px;color:var(--ink)}
 
-  /* vue layout : bureau 2D comme la preview du designer Qt */
-  .desk{flex:1;min-height:0;position:relative;margin:0 10px 10px;
-    background:#070b0f;border:1px solid #1f3a4a;border-radius:8px;overflow:hidden}
-  .desk .srect{position:absolute;background:#0e1a22;border:2px solid #35e0c8;
-    border-radius:6px;padding:4px 6px;overflow:hidden;cursor:pointer;
-    display:flex;flex-direction:column;gap:3px}
-  .desk .srect.sel{border-color:#ffce54}
-  .desk .srect .t{font-size:10px;font-weight:700;color:#7ff0dd;white-space:nowrap;
-    overflow:hidden;text-overflow:ellipsis}
-  .desk .srect .chips{display:flex;flex-wrap:wrap;gap:3px;overflow:hidden}
-  .desk .srect .chips span{font-size:8px;color:#7fd6c4;border:1px solid #1f3a4a;
-    border-radius:3px;padding:0 3px;white-space:nowrap}
-  .desk .srect .bandmini{display:flex;gap:2px;overflow:hidden}
-  .desk .srect .bandmini i{font-style:normal;font-size:8px;color:var(--dim);
-    border:1px solid #1f3a4a;border-radius:3px;padding:0 3px}
-  #btnView{flex:none;background:var(--card);border:1px solid var(--line);
-    color:var(--cyan);border-radius:8px;padding:6px 12px;font-size:11px;font-weight:700}
-
   footer{flex:none;display:flex;align-items:center;gap:8px;padding:4px 14px 8px;
     color:var(--dim);font-size:10px}
   .idwrap{display:flex;gap:6px}
@@ -102,7 +84,6 @@
   <h1 id="appName">StarCommand</h1>
   <span class="ver" id="ver"></span>
   <span class="spacer"></span>
-  <button id="btnView">Vue layout</button>
   <span class="lay" id="layName"></span>
 </header>
 <div class="screentabs" id="screenTabs"></div>
@@ -111,7 +92,6 @@
   <div class="panel" id="panelBox"></div>
   <div class="band bas" id="bandBottom" style="display:none"></div>
 </div>
-<div class="desk" id="deskView" style="display:none"></div>
 <footer>
   <span id="devInfo">…</span>
   <span class="idwrap">
@@ -179,16 +159,23 @@ function renderPanel(name){
   }
   box.appendChild(grid);
 }
+/* valeur télémétrie d'un élément (canal = sa fonction), servie par /api/deck */
+function tel(e){
+  const f=e.fonction||'';
+  const t=(DECK&&DECK.telemetry)||{};
+  return (f&&f in t)?t[f]:null;
+}
 function buildElement(e,p,t,prefix){
   const nom=e.nom||'?';
   const color=p.color||'#35e0c8';
   const sd=seed(prefix+'/'+nom);
+  const fon=e.fonction||'';
   if(t==='button'||t==='bouton'){
     const b=el('button','el');
     b.style.borderColor=color; b.textContent=nom;
     b.addEventListener('click',()=>{
       b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
-      act(prefix,nom);
+      act(prefix,nom,fon,null);
     });
     return b;
   }
@@ -197,33 +184,41 @@ function buildElement(e,p,t,prefix){
   if(t==='indicator'&&(p.kind==='bar'||t==='jauge')){
     const lbl=el('div','lbl c',nom); lbl.style.color=color;
     const track=el('div','track'); const fill=el('div','fill');
-    const v=Math.round(35+sd*60);
-    fill.style.width=v+'%'; fill.style.background=color;
-    track.appendChild(fill); fill.dataset.base=v;
+    const lo=+(p.min||0), hi=+(p.max||100);
+    let v=tel(e); if(v==null)v=lo+sd*(hi-lo);
+    const pct=Math.max(0,Math.min(100,(v-lo)/Math.max(1,hi-lo)*100));
+    fill.style.width=pct+'%'; fill.style.background=color;
+    track.appendChild(fill); fill.dataset.base=Math.round(pct);
     inner.appendChild(lbl); inner.appendChild(track);
     box.appendChild(inner); return box;
   }
   if(t==='indicator'&&p.kind==='bool'){
     const lbl=el('div','lbl',nom); lbl.style.color='#7fd6c4';
-    const led=el('span','led'+(sd>0.5?' on':''),'●');
-    led.style.color=sd>0.5?color:'#39241f';
-    led.dataset.on=sd>0.5?'1':'0'; led.dataset.color=color;
+    let on=tel(e); if(on==null)on=sd>0.5; on=!!on;
+    const led=el('span','led'+(on?' on':''),'●');
+    led.style.color=on?color:'#39241f';
+    led.dataset.on=on?'1':'0'; led.dataset.color=color;
     inner.appendChild(lbl);
     const r=el('div','row'); r.appendChild(led); inner.appendChild(r);
     box.appendChild(inner); return box;
   }
   if(t==='indicator'&&p.kind==='value'){
     box.style.border='1px solid '+color;
-    const v=el('span','val',nom); v.style.color=color;
-    inner.appendChild(v); box.appendChild(inner); return box;
+    const lbl=el('div','lbl',nom); lbl.style.color=color;
+    let v=tel(e); if(v==null)v=Math.round(20+sd*60);
+    const val=el('span','val',v+(p.unit||'')); val.style.color='#cfe3e8';
+    inner.appendChild(lbl); inner.appendChild(val);
+    box.appendChild(inner); return box;
   }
   if(t==='slider'){
     box.style.border='1px solid #1f3a4a';
     const lbl=el('div','lbl',nom); lbl.style.color=color;
     const r=document.createElement('input'); r.type='range';
-    r.min=p.min||0; r.max=p.max||100; r.value=Math.round((p.min||0)+sd*((p.max||100)-(p.min||0)));
+    r.min=p.min||0; r.max=p.max||100;
+    let v=tel(e); if(v==null)v=(p.min||0)+sd*((p.max||100)-(p.min||0));
+    r.value=v;
     r.style.width='100%'; r.style.accentColor=color;
-    r.addEventListener('change',()=>act(prefix,nom+' = '+r.value));
+    r.addEventListener('change',()=>act(prefix,nom,fon,+r.value));
     inner.appendChild(lbl); inner.appendChild(r);
     box.appendChild(inner); return box;
   }
@@ -231,10 +226,11 @@ function buildElement(e,p,t,prefix){
   const v=el('span','val',nom);
   inner.appendChild(v); box.appendChild(inner); return box;
 }
-function act(panel,nom){
+function act(panel,nom,fonction,value){
   toast('▶ '+nom);
   fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({layout:DECK.layout,prompt:curScreen,panel:panel,element:nom})})
+    body:JSON.stringify({layout:DECK.layout,prompt:curScreen,panel:panel,
+      element:nom,fonction:fonction||'',value:value})})
     .catch(()=>{});
 }
 
@@ -295,69 +291,6 @@ function renderScreens(){
   });
 }
 
-/* ---------- vue layout : bureau 2D comme la preview du designer ---------- */
-let deskOn=false;
-function renderDesk(){
-  const host=document.getElementById('deskView');
-  host.innerHTML='';
-  const rects=(DECK&&DECK.layout_data&&DECK.layout_data.rectangles)||[];
-  const ecrans=(DECK&&DECK.layout_data&&DECK.layout_data.ecrans)||[];
-  if(!rects.length){host.appendChild(el('div','val','(aucun rectangle)'));return;}
-  /* unités logiques Qt : 34 px par pouce à l'échelle 1 ; on borné puis on ajuste */
-  const PX=34;
-  const boxes=rects.map(r=>{
-    const pouce=parseFloat(r.pouce)||27;
-    let rw=16,rh=9;
-    const parts=String(r.ratio||'16:9').split(':');
-    if(parts.length===2){rw=parseFloat(parts[0])||16;rh=parseFloat(parts[1])||9;}
-    let w=pouce*PX, h=w*(rh/rw);
-    if(r.orientation==='portrait'){const t=w;w=h;h=t;}
-    return {r,x:parseFloat(r.x)||0,y:parseFloat(r.y)||0,w,h};
-  });
-  const minX=Math.min(...boxes.map(b=>b.x)), minY=Math.min(...boxes.map(b=>b.y));
-  const maxX=Math.max(...boxes.map(b=>b.x+b.w)), maxY=Math.max(...boxes.map(b=>b.y+b.h));
-  const bw=Math.max(1,maxX-minX), bh=Math.max(1,maxY-minY);
-  /* échelle uniforme + centrage : le ratio des écrans est préservé */
-  const dw=Math.max(50,host.clientWidth), dh=Math.max(50,host.clientHeight);
-  const sc=Math.min((dw-16)/bw,(dh-16)/bh);
-  const ox=(dw-bw*sc)/2, oy=(dh-bh*sc)/2;
-  boxes.forEach((b,i)=>{
-    const ei=Math.max(0,ecrans.findIndex(e=>e.num===b.r.num_ecran));
-    const d=el('div','srect'+(ei===curScreen?' sel':''));
-    d.style.left=(ox+(b.x-minX)*sc)+'px';
-    d.style.top=(oy+(b.y-minY)*sc)+'px';
-    d.style.width=Math.max(40,b.w*sc)+'px';
-    d.style.height=Math.max(30,b.h*sc)+'px';
-    const ec=ecrans.find(e=>e.num===b.r.num_ecran)||{};
-    const t=el('div','t','#'+b.r.num_ecran+' '+(b.r.nom||ec.nom||'')+' ('+(b.r.ratio||'')+')');
-    d.appendChild(t);
-    const bm=el('div','bandmini');
-    (ec.panneaux||[]).forEach(p=>{bm.appendChild(el('i','',p.slice(0,10)));});
-    d.appendChild(bm);
-    const chips=el('div','chips');
-    (ec.panneaux||[]).forEach(p=>{chips.appendChild(el('span','',p));});
-    d.appendChild(chips);
-    d.addEventListener('click',()=>{
-      curScreen=ei; deskOn=false; applyView();
-      renderScreens();
-      const scr=ecrans[ei]||{};
-      renderBands(scr); renderPanel((scr.panneaux||[])[curPanel[ei]||0]);
-    });
-    host.appendChild(d);
-  });
-}
-function applyView(){
-  document.getElementById('deskView').style.display=deskOn?'block':'none';
-  document.getElementById('screenBox').style.display=deskOn?'none':'flex';
-  document.getElementById('screenTabs').style.display=deskOn?'none':'flex';
-  document.getElementById('btnView').textContent=deskOn?'Vue deck':'Vue layout';
-  if(deskOn)renderDesk();
-}
-document.getElementById('btnView').addEventListener('click',()=>{
-  deskOn=!deskOn; applyView();
-});
-addEventListener('resize',()=>{ if(deskOn)renderDesk(); });
-
 /* ---------- boucle de chargement ---------- */
 function applyDeck(d){
   DECK=d;
@@ -370,7 +303,6 @@ function applyDeck(d){
   const scr=(d.layout_data.ecrans||[])[curScreen]||{};
   renderBands(scr);
   renderPanel((scr.panneaux||[])[curPanel[curScreen]||0]);
-  if(deskOn)renderDesk();
 }
 async function pull(){
   try{
@@ -383,20 +315,6 @@ async function pull(){
   }
 }
 pull(); setInterval(pull,8000); setInterval(report,5000);
-
-/* animation légère des jauges / LED (mock télémétrie) */
-setInterval(()=>{
-  document.querySelectorAll('.track .fill').forEach(f=>{
-    const base=+f.dataset.base||50;
-    f.style.width=Math.max(3,Math.min(100,base+(Math.random()*8-4)))+'%';
-  });
-  document.querySelectorAll('.led').forEach(l=>{
-    if(Math.random()<0.15){
-      const on=l.dataset.on==='1'?'0':'1'; l.dataset.on=on;
-      l.style.color=on==='1'?l.dataset.color:'#39241f';
-    }
-  });
-},900);
 
 /* navigation au swipe entre les écrans */
 let tx=null;

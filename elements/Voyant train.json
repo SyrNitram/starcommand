@@ -1,0 +1,9 @@
+{
+  "type": "indicator",
+  "nom": "TRAIN",
+  "fonction": "vehicle.annunciators.gear",
+  "props": {
+    "kind": "bool",
+    "color": "#4fc3f7"
+  }
+}

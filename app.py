@@ -23,6 +23,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import qrcode
+
+import bridge as bridge_mod
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import QDesktopServices, QIcon, QImage, QPixmap, QIntValidator
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
@@ -66,92 +68,14 @@ DEVICE_TTL = 15  # secondes avant de considérer un appareil déconnecté
 # Modèle de données (mock) : layout -> écrans -> panneaux -> éléments -> fonctions
 # --------------------------------------------------------------------------- #
 # Types d'éléments + fonctions disponibles (mock)
-ELEMENT_TYPES = ["Bouton", "Jauge", "Label", "Slider", "Image", "Texte"]
-FUNCTIONS = ["", "afficher_valeur", "demarrer_moteur", "augmenter_shield",
-             "ouvrir_porte", "regler_sensibilite"]
+ELEMENT_TYPES = ["Bouton", "Jauge", "Label", "Slider", "Image", "Texte", "indicator"]
+FUNCTIONS = [""] + sorted(bridge_mod.CHANNELS) + sorted(bridge_mod.COMMANDS)
 
-# Panneaux disponibles (mock) — un panneau = une liste d'éléments
-PANELS = {
-    "MFD puissance": {"elements": [
-        {"type": "Jauge", "nom": "Niveau puissance", "fonction": "afficher_valeur", "props": {}},
-        {"type": "Bouton", "nom": "Réacteurs", "fonction": "demarrer_moteur", "props": {}},
-    ]},
-    "MFD Shield": {"elements": [
-        {"type": "Jauge", "nom": "Niveau bouclier", "fonction": "afficher_valeur", "props": {}},
-        {"type": "Bouton", "nom": "Renfort", "fonction": "augmenter_shield", "props": {}},
-    ]},
-    "MFD Configuration": {"elements": [
-        {"type": "Label", "nom": "Configuration", "fonction": "", "props": {}},
-        {"type": "Slider", "nom": "Sensibilité", "fonction": "regler_sensibilite", "props": {}},
-    ]},
-    "Contrôle caméra": {"elements": [
-        {"type": "Bouton", "nom": "Cam TPS", "fonction": "ouvrir_porte", "props": {}},
-    ]},
-    "État santé et mission": {"elements": [
-        {"type": "Label", "nom": "Santé", "fonction": "afficher_valeur", "props": {}},
-    ]},
-}
+# Contenu par défaut (EX-8) : source unique dans defaults.py ; dumpé en JSON
+# (panels/ elements/ layouts/) par tools/write_defaults.py.
+from defaults import ELEMENTS, LAYOUTS, PANELS  # noqa: E402,F401
 
-
-# Bibliothèque d'éléments réutilisables (mock) — un élément = type + props + fonction
-ELEMENTS = {
-    "Jauge puissance": {"type": "Jauge", "fonction": "afficher_valeur", "props": {"min": 0, "max": 100}},
-    "Bouton réacteur": {"type": "Bouton", "fonction": "demarrer_moteur", "props": {}},
-    "Bouton bouclier": {"type": "Bouton", "fonction": "augmenter_shield", "props": {}},
-    "Label config": {"type": "Label", "fonction": "", "props": {}},
-    "Slider sensibilité": {"type": "Slider", "fonction": "regler_sensibilite", "props": {}},
-}
-
-
-def _bande(position="haut", fleches="extrémités", onglets_nom=True, couleur="#35e0c8") -> dict:
-    return {"position": position, "fleches": fleches,
-            "onglets_nom": onglets_nom, "couleur": couleur}
-
-
-def _rect(x, y, pouce, ratio, orientation, num_ecran, nom) -> dict:
-    return {"x": x, "y": y, "pouce": pouce, "ratio": ratio,
-            "orientation": orientation, "num_ecran": num_ecran, "nom": nom}
-
-
-# Layouts : nom -> {"ecrans": [...], "rectangles": [...]}
-LAYOUTS = {
-    "Cockpit": {
-        "ecrans": [
-            {"num": 1, "nom": "MFD principal", "bande": _bande(),
-             "panneaux": ["MFD puissance", "MFD Shield", "MFD Configuration"]},
-            {"num": 2, "nom": "MFD secondaire", "bande": _bande(),
-             "panneaux": ["MFD puissance", "MFD Shield", "MFD Configuration"]},
-        ],
-        "rectangles": [
-            _rect(20, 20, 27, "16:9", "paysage", 1, "Écran PC"),
-            _rect(440, 20, 11, "4:3", "portrait", 2, "Tablette"),
-        ],
-    },
-    "Cockpit 3 écrans": {
-        "ecrans": [
-            {"num": 1, "nom": "MFD principal", "bande": _bande(),
-             "panneaux": ["MFD puissance"]},
-            {"num": 2, "nom": "MFD secondaire", "bande": _bande(),
-             "panneaux": ["MFD Shield"]},
-            {"num": 3, "nom": "TPS", "bande": _bande(),
-             "panneaux": ["Contrôle caméra", "État santé et mission"]},
-        ],
-        "rectangles": [
-            _rect(20, 20, 27, "16:9", "paysage", 1, "Écran PC"),
-            _rect(440, 20, 11, "4:3", "portrait", 2, "Tablette"),
-            _rect(20, 340, 6.1, "9:20", "portrait", 3, "Téléphone"),
-        ],
-    },
-    "Minimal": {
-        "ecrans": [
-            {"num": 1, "nom": "Principal", "bande": _bande(),
-             "panneaux": ["MFD puissance"]},
-        ],
-        "rectangles": [
-            _rect(20, 20, 27, "16:9", "paysage", 1, "Écran PC"),
-        ],
-    },
-}
+# (PANELS / ELEMENTS / LAYOUTS par défaut : voir defaults.py, importé plus haut.)
 
 # Mock data : appareils connus (partagés menu principal + paramètres)
 KNOWN_DEVICES = [
@@ -323,6 +247,24 @@ def set_action_hook(fn):
     _ACTION_HOOK = fn
 
 
+def _record_action(act: dict) -> None:
+    RECENT_ACTIONS.insert(0, act)
+    del RECENT_ACTIONS[20:]
+
+
+def _tray_hook(act: dict) -> None:
+    if _ACTION_HOOK:
+        try:
+            _ACTION_HOOK(act)
+        except Exception:
+            pass
+
+
+# Bridge unique de l'app : télémétrie descendante + actions montantes (EX-2).
+# Toutes les surfaces (page PC, previews Qt, page web) passent par lui.
+BRIDGE = bridge_mod.make_bridge(_record_action, _tray_hook)
+
+
 def web_dir() -> Path:
     """Dossier des pages web embarquées (compatible PyInstaller onedir)."""
     for base in (Path(__file__).resolve().parent,
@@ -339,12 +281,20 @@ def deck_payload() -> bytes:
     name = cfg.get("layout") if cfg.get("layout") in LAYOUTS else (next(iter(LAYOUTS), None))
     data = LAYOUTS.get(name, {}) if name else {}
     used = {p for e in data.get("ecrans", []) for p in e.get("panneaux", [])}
+    chans = set()
+    for p in used:
+        for e in PANELS.get(p, {}).get("elements", []):
+            f = e.get("fonction") or ""
+            if f in bridge_mod.CHANNELS:
+                chans.add(f)
     return json.dumps({
         "app": APP_NAME,
         "version": VERSION,
         "layout": name,
         "layout_data": data,
         "panels": {p: PANELS.get(p, {}) for p in sorted(used)},
+        "telemetry": BRIDGE.telemetry_for(sorted(chans)),
+        "commands": bridge_mod.COMMANDS,
     }, ensure_ascii=False).encode("utf-8")
 
 PHONE_PAGE = """<!DOCTYPE html>
@@ -444,13 +394,7 @@ class _Handler(BaseHTTPRequestHandler):
                 act = {}
             act["ip"] = self.client_address[0]
             act["at"] = time.time()
-            RECENT_ACTIONS.insert(0, act)
-            del RECENT_ACTIONS[20:]
-            if _ACTION_HOOK:
-                try:
-                    _ACTION_HOOK(act)
-                except Exception:
-                    pass
+            BRIDGE.send(act)
             self._send(200, '{"ok": true}', "application/json")
         else:
             self._send(404, "")
@@ -1087,14 +1031,59 @@ class PanelGridWidget(QWidget):
     """
 
     def __init__(self, panel: dict, cell: int = 46, parent=None, fit: bool = False,
-                 max_cell: int = 0):
+                 max_cell: int = 0, telemetry: dict | None = None,
+                 on_action=None):
         super().__init__(parent)
         self._cell = max(10, int(cell))
         self._max_cell = max(0, int(max_cell))
         self._fit = fit
         self._items: list = []
+        self._telemetry = telemetry or {}
+        self._on_action = on_action
+        self._displays: list = []   # (kind, widget, element) pour le rafraîchissement
         self.panel = panel
         self._build()
+        if self._telemetry:
+            self._timer = QTimer(self)
+            self._timer.setInterval(1000)
+            self._timer.timeout.connect(self._refresh_values)
+            self._timer.start()
+            self._refresh_values()
+
+    def _tel(self, e: dict):
+        """Valeur télémétrie d'un élément (canal = sa fonction), sinon dérivée."""
+        f = e.get("fonction") or ""
+        if f and f in self._telemetry:
+            return self._telemetry[f]
+        if not f:
+            return None
+        h = 2166136261
+        for c in f:
+            h ^= ord(c)
+            h = (h * 16777619) & 0xFFFFFFFF
+        return round(20 + (h & 0xFFFFFFFF) / 4294967295.0 * 60, 1)
+
+    def _emit(self, e: dict, value=None) -> None:
+        if self._on_action:
+            try:
+                self._on_action(e, value)
+            except Exception:
+                pass
+
+    def _refresh_values(self) -> None:
+        for kind, wgt, e in self._displays:
+            v = self._tel(e)
+            if v is None:
+                continue
+            if kind == "bar":
+                wgt.setValue(int(v))
+            elif kind == "bool":
+                on = bool(v)
+                color = e.get("props", {}).get("color") or "#35e0c8"
+                wgt.setStyleSheet(f"color:{color if on else '#39241f'}; font-size:16px;")
+            elif kind == "value":
+                unit = e.get("props", {}).get("unit", "")
+                wgt.setText(f"{v}{unit}")
 
     def _build(self):
         els = self.panel.get("elements", [])
@@ -1156,6 +1145,7 @@ class PanelGridWidget(QWidget):
                 f"border-radius:4px; font-weight:700; font-size:11px; }}"
                 f"QPushButton:hover {{ background:#1f3a4a; }}"
             )
+            b.clicked.connect(lambda _=False, e=e: self._emit(e, None))
             return b
         if t in ("indicator", "Jauge") and (kind == "bar" or t == "Jauge"):
             w = QWidget()
@@ -1167,7 +1157,7 @@ class PanelGridWidget(QWidget):
             lbl.setStyleSheet("color:#7fd6c4; font-size:10px; font-weight:700;")
             lay.addWidget(lbl)
             bar = QProgressBar()
-            bar.setValue(65)
+            bar.setValue(int(self._tel(e) or 0))
             bar.setFixedHeight(12)
             bar.setTextVisible(False)
             bar.setStyleSheet(
@@ -1175,6 +1165,7 @@ class PanelGridWidget(QWidget):
                 f"QProgressBar::chunk {{ background:{color}; border-radius:2px; }}"
             )
             lay.addWidget(bar)
+            self._displays.append(("bar", bar, e))
             return w
         if t == "indicator" and kind == "value":
             # annonciateur : pastille encadrée de la couleur, nom en capitales
@@ -1189,6 +1180,12 @@ class PanelGridWidget(QWidget):
             lbl.setAlignment(Qt.AlignCenter)
             lbl.setWordWrap(True)
             lay.addWidget(lbl)
+            unit = e.get("props", {}).get("unit", "")
+            val = QLabel(f"{self._tel(e)}{unit}")
+            val.setStyleSheet(f"color:#cfe3e8; font-size:12px; font-weight:700;")
+            val.setAlignment(Qt.AlignCenter)
+            lay.addWidget(val)
+            self._displays.append(("value", val, e))
             return w
         if t == "indicator" and kind == "bool":
             w = QWidget()
@@ -1200,8 +1197,28 @@ class PanelGridWidget(QWidget):
             lbl.setStyleSheet("color:#7fd6c4; font-size:10px; font-weight:700;")
             lay.addWidget(lbl)
             led = QLabel("●")
-            led.setStyleSheet(f"color:{color}; font-size:16px;")
+            on = bool(self._tel(e))
+            led.setStyleSheet(f"color:{color if on else '#39241f'}; font-size:16px;")
             lay.addWidget(led)
+            self._displays.append(("bool", led, e))
+            return w
+        if t in ("slider", "Slider"):
+            w = QWidget()
+            w.setStyleSheet("background:#0d131a; border:1px solid #1f3a4a; border-radius:4px;")
+            lay = QVBoxLayout(w)
+            lay.setContentsMargins(6, 4, 6, 4)
+            lay.setSpacing(2)
+            lbl = QLabel(nom)
+            lbl.setStyleSheet(f"color:{color}; font-size:10px; font-weight:700;")
+            lay.addWidget(lbl)
+            s = QSlider(Qt.Horizontal)
+            s.setRange(int(e.get("props", {}).get("min", 0)),
+                       int(e.get("props", {}).get("max", 100)))
+            s.setValue(int(self._tel(e) or 50))
+            s.sliderMoved.connect(
+                lambda v, e=e: self._emit(e, v))
+            lay.addWidget(s)
+            self._displays.append(("bar", s, e))
             return w
         # défaut : label
         w = QWidget()
@@ -1217,10 +1234,12 @@ class PanelGridWidget(QWidget):
 class ScreenRect(QFrame):
     """Rectangle d'écran dans la preview : déplaçable + navigation fonctionnelle."""
 
-    def __init__(self, rect: dict, ecran: dict, parent=None, scale: float = 1.0):
+    def __init__(self, rect: dict, ecran: dict, parent=None, scale: float = 1.0,
+                 on_action=None):
         super().__init__(parent)
         self.rect = rect
         self.ecran = ecran
+        self._on_action = on_action
         self.setObjectName("screenRect")
         self._drag = None
         self._cur_panel = 0
@@ -1344,7 +1363,13 @@ class ScreenRect(QFrame):
         p = panneaux[self._cur_panel]
         panel = PANELS.get(p, {})
         # le panneau remplit l'écran (les cellules s'étirent, rendu MFD)
-        grid = PanelGridWidget(panel, cell=15, fit=True)
+        chans = [e.get("fonction") for e in panel.get("elements", [])
+                 if e.get("fonction")]
+        grid = PanelGridWidget(
+            panel, cell=15, fit=True,
+            telemetry=BRIDGE.telemetry_for(chans),
+            on_action=(lambda ee, v, p=p: self._on_action(p, ee, v))
+            if self._on_action else None)
         self._pv_lay.addWidget(grid, 1)
 
     def mousePressEvent(self, event):
@@ -1706,7 +1731,11 @@ class LayoutDesignerWindow(QMainWindow):
         ecran = next((e for e in ecrans if e.get("num") == num), None)
         if ecran is None:
             ecran = {"num": num, "nom": f"Écran {num}", "bande": _bande(), "panneaux": []}
-        sr = ScreenRect(r, ecran, self.preview, scale=self._zoom)
+        sr = ScreenRect(r, ecran, self.preview, scale=self._zoom,
+                        on_action=self._on_rect_action)
+
+    def _on_rect_action(self, panel: str, e: dict, value=None) -> None:
+        self.ctrl.send_action(panel, e, value)
         sr._rect_index = i
         sr._zoom = self._zoom
         sr._pan = self._pan
@@ -2097,6 +2126,7 @@ class PanelDesignerWindow(QMainWindow):
         self.resize(920, 640)
         self.setMinimumSize(760, 520)
         self._panel_name = list(PANELS.keys())[0]
+        self._sel_elem = -1
         self._build_ui()
 
     def _panel(self) -> dict:
@@ -2160,6 +2190,14 @@ class PanelDesignerWindow(QMainWindow):
         b_add = QPushButton("+ Ajouter un élément")
         b_add.clicked.connect(self._add_elem)
         ll.addWidget(b_add)
+        # détail de l'élément sélectionné (fonction par instance, EX-5)
+        self.detail = QFrame()
+        self.detail.setObjectName("detailBox")
+        self.detail_lay = QVBoxLayout(self.detail)
+        self.detail_lay.setContentsMargins(8, 8, 8, 8)
+        self.detail_lay.setSpacing(4)
+        self.detail.setVisible(False)
+        ll.addWidget(self.detail)
         bl.addWidget(left, 1)
 
         right = QFrame()
@@ -2199,6 +2237,11 @@ class PanelDesignerWindow(QMainWindow):
             b_dn.setFixedSize(22, 22)
             b_dn.clicked.connect(lambda _=False, i=i: self._move(i, i + 1))
             row.addWidget(b_dn)
+            b_ed = QPushButton("✎")
+            b_ed.setFixedSize(22, 22)
+            b_ed.setToolTip("Éditer cet élément (fonction par instance)")
+            b_ed.clicked.connect(lambda _=False, i=i: self._select(i))
+            row.addWidget(b_ed)
             b_del = QPushButton("✕")
             b_del.setFixedSize(22, 22)
             b_del.clicked.connect(lambda _=False, i=i: self._del_elem(i))
@@ -2220,7 +2263,12 @@ class PanelDesignerWindow(QMainWindow):
         else:
             _clear_layout(lay)
         # rendu grille (vue contrôle) : le panneau s'adapte à la preview
-        grid = PanelGridWidget(self._panel(), cell=46, fit=True, max_cell=64)
+        grid = PanelGridWidget(self._panel(), cell=46, fit=True, max_cell=64,
+                               telemetry=BRIDGE.telemetry_for(
+                                   [e.get("fonction") for e in self._elements()
+                                    if e.get("fonction")]),
+                               on_action=lambda ee, v: self.ctrl.send_action(
+                                   self._panel_name, ee, v))
         lay.addWidget(grid, 1)
     def _element_widget(self, e) -> QWidget:
         t = e.get("type", "Label")
@@ -2287,6 +2335,98 @@ class PanelDesignerWindow(QMainWindow):
         els = self._panel().get("elements", [])
         if 0 <= i < len(els):
             els.pop(i)
+            if self._sel_elem == i:
+                self._sel_elem = -1
+            self._render()
+
+    def _select(self, i: int) -> None:
+        self._sel_elem = i
+        self._render_detail()
+
+    def _render_detail(self) -> None:
+        els = self._elements()
+        if not (0 <= self._sel_elem < len(els)):
+            self._sel_elem = -1
+        self.detail.setVisible(self._sel_elem >= 0)
+        if self._sel_elem < 0:
+            return
+        _clear_layout(self.detail_lay)
+        e = els[self._sel_elem]
+        p = e.get("props", {})
+        t = QLabel(f"ÉLÉMENT {self._sel_elem + 1} — {e.get('nom', '?')}")
+        t.setObjectName("cardTitle")
+        self.detail_lay.addWidget(t)
+        r1 = QHBoxLayout()
+        r1.addWidget(QLabel("Nom :"))
+        le = QLineEdit(e.get("nom", ""))
+        le.editingFinished.connect(lambda le=le: self._det_set("nom", le.text()))
+        r1.addWidget(le, 1)
+        r1.addWidget(QLabel("Type :"))
+        cb = QComboBox()
+        cb.addItems(ELEMENT_TYPES)
+        cb.setCurrentText(e.get("type", "Label"))
+        cb.currentTextChanged.connect(lambda t: self._det_set("type", t))
+        r1.addWidget(cb, 1)
+        self.detail_lay.addLayout(r1)
+        r2 = QHBoxLayout()
+        r2.addWidget(QLabel("Fonction :"))
+        cf = QComboBox()
+        cf.setEditable(True)
+        cf.addItems(sorted(bridge_mod.CHANNELS) + sorted(bridge_mod.COMMANDS))
+        cf.setCurrentText(e.get("fonction", ""))
+        cf.currentTextChanged.connect(lambda f: self._det_set("fonction", f))
+        r2.addWidget(cf, 1)
+        self.detail_lay.addLayout(r2)
+        r3 = QHBoxLayout()
+        r3.addWidget(QLabel("Kind :"))
+        ck = QComboBox()
+        ck.addItems(["", "bar", "bool", "value"])
+        ck.setCurrentText(p.get("kind", ""))
+        ck.currentTextChanged.connect(lambda k: self._det_prop("kind", k))
+        r3.addWidget(ck, 1)
+        r3.addWidget(QLabel("Unité :"))
+        eu = QLineEdit(p.get("unit", ""))
+        eu.setFixedWidth(60)
+        eu.editingFinished.connect(lambda eu=eu: self._det_prop("unit", eu.text()))
+        r3.addWidget(eu)
+        r3.addWidget(QLabel("Couleur :"))
+        eco = QLineEdit(p.get("color", ""))
+        eco.setFixedWidth(90)
+        eco.editingFinished.connect(lambda eco=eco: self._det_prop("color", eco.text()))
+        r3.addWidget(eco)
+        self.detail_lay.addLayout(r3)
+        r4 = QHBoxLayout()
+        for key in ("x", "y", "w", "h"):
+            r4.addWidget(QLabel(key.upper() + " :"))
+            sp = QSpinBox()
+            sp.setRange(0, 24)
+            sp.setValue(int(p.get(key, 1 if key in ("w", "h") else 0)))
+            sp.valueChanged.connect(lambda v, key=key: self._det_prop(key, v))
+            r4.addWidget(sp)
+        self.detail_lay.addLayout(r4)
+        r5 = QHBoxLayout()
+        r5.addWidget(QLabel("min :"))
+        s1 = QSpinBox()
+        s1.setRange(-100000, 100000)
+        s1.setValue(int(p.get("min") or 0))
+        s1.valueChanged.connect(lambda v: self._det_prop("min", v))
+        r5.addWidget(s1)
+        r5.addWidget(QLabel("max :"))
+        s2 = QSpinBox()
+        s2.setRange(-100000, 100000)
+        s2.setValue(int(p.get("max") or 100))
+        s2.valueChanged.connect(lambda v: self._det_prop("max", v))
+        r5.addWidget(s2)
+        self.detail_lay.addLayout(r5)
+
+    def _det_set(self, key, value) -> None:
+        if 0 <= self._sel_elem < len(self._elements()):
+            self._elements()[self._sel_elem][key] = value
+            self._render()
+
+    def _det_prop(self, key, value) -> None:
+        if 0 <= self._sel_elem < len(self._elements()):
+            self._elements()[self._sel_elem].setdefault("props", {})[key] = value
             self._render()
 
     def _move(self, i, j):
@@ -2653,6 +2793,14 @@ class Controller:
         el = act.get("element", "?")
         pan = act.get("panel", "?")
         self.notify(f"Deck {act.get('ip', '?')} : {pan} › {el}")
+
+    def send_action(self, panel: str, e: dict, value=None) -> None:
+        """Action montante depuis une surface Qt (preview, designer) : passe
+        par le bridge unique (journal + tray + sink)."""
+        act = {"layout": self.cfg.get("layout"), "panel": panel,
+               "element": e.get("nom"), "fonction": e.get("fonction") or "",
+               "value": value, "ip": "local", "at": time.time()}
+        BRIDGE.send(act)
 
     # --- instance unique : serveur local (un 2e clic -> afficher) ---
     def _build_single_instance_server(self) -> None:

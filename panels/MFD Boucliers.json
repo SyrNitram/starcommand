@@ -2,226 +2,118 @@
   "elements": [
     {
       "type": "indicator",
-      "nom": "BOUCLIER",
-      "fonction": "vehicle.shields",
+      "nom": "AV",
+      "fonction": "vehicle.shields.front",
       "props": {
         "kind": "bar",
         "x": 0,
         "y": 0,
-        "w": 4,
+        "w": 2,
         "h": 1,
         "min": 0,
         "max": 100,
-        "unit": "",
         "color": "#4fc3f7"
       }
     },
     {
       "type": "indicator",
-      "nom": "STRUCTURE",
-      "fonction": "vehicle.health",
+      "nom": "AR",
+      "fonction": "vehicle.shields.back",
+      "props": {
+        "kind": "bar",
+        "x": 2,
+        "y": 0,
+        "w": 2,
+        "h": 1,
+        "min": 0,
+        "max": 100,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "GA",
+      "fonction": "vehicle.shields.left",
       "props": {
         "kind": "bar",
         "x": 4,
         "y": 0,
+        "w": 2,
+        "h": 1,
+        "min": 0,
+        "max": 100,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "DR",
+      "fonction": "vehicle.shields.right",
+      "props": {
+        "kind": "bar",
+        "x": 0,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "min": 0,
+        "max": 100,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "HA",
+      "fonction": "vehicle.shields.top",
+      "props": {
+        "kind": "bar",
+        "x": 2,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "min": 0,
+        "max": 100,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "BA",
+      "fonction": "vehicle.shields.bottom",
+      "props": {
+        "kind": "bar",
+        "x": 4,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "min": 0,
+        "max": 100,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "slider",
+      "nom": "DISTRIB",
+      "fonction": "vehicle.controls.shield_dist",
+      "props": {
+        "x": 0,
+        "y": 2,
         "w": 4,
         "h": 1,
         "min": 0,
         "max": 100,
-        "unit": "",
-        "color": "#81c784"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "AN SHLD",
-      "fonction": "vehicle.annunciators.shld",
-      "props": {
-        "kind": "value",
-        "x": 0,
-        "y": 1,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#ffb74d"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "AN COOL",
-      "fonction": "vehicle.annunciators.cool",
-      "props": {
-        "kind": "value",
-        "x": 2,
-        "y": 1,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#ffb74d"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "TIR",
-      "fonction": "feedback.gunfire",
-      "props": {
-        "kind": "bool",
-        "x": 4,
-        "y": 1,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#e57373"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "SEC.",
-      "fonction": "feedback.stick_shaker",
-      "props": {
-        "kind": "bool",
-        "x": 6,
-        "y": 1,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#e57373"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "QDRIVE",
-      "fonction": "vehicle.quantum_state",
-      "props": {
-        "kind": "value",
-        "x": 0,
-        "y": 2,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#b39ddb"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "ETA Q",
-      "fonction": "vehicle.quantum_eta",
-      "props": {
-        "kind": "value",
-        "x": 2,
-        "y": 2,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": " s",
-        "color": "#b39ddb"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "AN QDRV",
-      "fonction": "vehicle.annunciators.qdrv",
-      "props": {
-        "kind": "value",
-        "x": 4,
-        "y": 2,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#ffb74d"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "BOOST CRIT",
-      "fonction": "vehicle.boost_critical",
-      "props": {
-        "kind": "bool",
-        "x": 6,
-        "y": 2,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#e57373"
-      }
-    },
-    {
-      "type": "button",
-      "nom": "BOUCLIER",
-      "fonction": "",
-      "props": {
-        "kind": null,
-        "x": 0,
-        "y": 3,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
         "color": "#4fc3f7"
       }
     },
     {
       "type": "button",
-      "nom": "BOOST",
-      "fonction": "",
+      "nom": "RECH.",
+      "fonction": "vehicle.actions.shields.recharge",
       "props": {
-        "kind": null,
-        "x": 2,
-        "y": 3,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#ffb74d"
-      }
-    },
-    {
-      "type": "button",
-      "nom": "BOOST OFF",
-      "fonction": "",
-      "props": {
-        "kind": null,
         "x": 4,
-        "y": 3,
+        "y": 2,
         "w": 2,
         "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#e57373"
-      }
-    },
-    {
-      "type": "button",
-      "nom": "ÉJECTION",
-      "fonction": "",
-      "props": {
-        "kind": null,
-        "x": 6,
-        "y": 3,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#e57373"
+        "color": "#4fc3f7"
       }
     }
   ]

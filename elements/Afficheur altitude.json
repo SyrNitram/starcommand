@@ -1,0 +1,10 @@
+{
+  "type": "indicator",
+  "nom": "ALT",
+  "fonction": "vehicle.physics.altitude",
+  "props": {
+    "kind": "value",
+    "unit": " m",
+    "color": "#ffb74d"
+  }
+}

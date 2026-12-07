@@ -1,0 +1,10 @@
+{
+  "type": "slider",
+  "nom": "DES GAZ",
+  "fonction": "vehicle.controls.throttle",
+  "props": {
+    "min": 0,
+    "max": 100,
+    "color": "#4fc3f7"
+  }
+}

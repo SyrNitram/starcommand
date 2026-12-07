@@ -1,0 +1,11 @@
+{
+  "type": "indicator",
+  "nom": "FUEL",
+  "fonction": "vehicle.fuel.main",
+  "props": {
+    "kind": "bar",
+    "min": 0,
+    "max": 100,
+    "color": "#81c784"
+  }
+}

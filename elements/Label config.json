@@ -1,5 +1,8 @@
 {
   "type": "Label",
+  "nom": "CONFIG",
   "fonction": "",
-  "props": {}
+  "props": {
+    "color": "#9fb6c0"
+  }
 }

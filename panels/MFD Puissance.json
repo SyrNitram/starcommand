@@ -2,50 +2,77 @@
   "elements": [
     {
       "type": "indicator",
-      "nom": "BOUCLIER",
-      "fonction": "vehicle.shields",
+      "nom": "QUANTUM",
+      "fonction": "vehicle.fuel.quantum",
       "props": {
         "kind": "bar",
         "x": 0,
         "y": 0,
-        "w": 4,
+        "w": 2,
         "h": 1,
         "min": 0,
         "max": 100,
-        "unit": "",
-        "color": "#4fc3f7"
+        "color": "#b39ddb"
       }
     },
     {
       "type": "indicator",
-      "nom": "STRUCTURE",
-      "fonction": "vehicle.health",
+      "nom": "FUEL",
+      "fonction": "vehicle.fuel.main",
       "props": {
         "kind": "bar",
-        "x": 4,
+        "x": 2,
         "y": 0,
-        "w": 4,
+        "w": 2,
         "h": 1,
         "min": 0,
         "max": 100,
-        "unit": "",
         "color": "#81c784"
       }
     },
     {
       "type": "indicator",
-      "nom": "RÉACTEURS",
-      "fonction": "vehicle.power.powerplants",
+      "nom": "BOOST RES",
+      "fonction": "vehicle.fuel.boost",
       "props": {
-        "kind": "bool",
+        "kind": "bar",
+        "x": 4,
+        "y": 0,
+        "w": 2,
+        "h": 1,
+        "min": 0,
+        "max": 100,
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "SORTIE",
+      "fonction": "vehicle.power.output",
+      "props": {
+        "kind": "bar",
         "x": 0,
         "y": 1,
         "w": 2,
         "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#4fc3f7"
+        "min": 0,
+        "max": 100,
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "CHAUD",
+      "fonction": "vehicle.heat",
+      "props": {
+        "kind": "bar",
+        "x": 2,
+        "y": 1,
+        "w": 2,
+        "h": 1,
+        "min": 0,
+        "max": 100,
+        "color": "#e57373"
       }
     },
     {
@@ -53,238 +80,63 @@
       "nom": "MOTEURS",
       "fonction": "vehicle.power.engines",
       "props": {
-        "kind": "bool",
-        "x": 2,
-        "y": 1,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#4fc3f7"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "ARMES",
-      "fonction": "vehicle.power.weapons",
-      "props": {
-        "kind": "bool",
+        "kind": "bar",
         "x": 4,
         "y": 1,
         "w": 2,
         "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
+        "min": 0,
+        "max": 100,
         "color": "#4fc3f7"
       }
     },
     {
-      "type": "indicator",
-      "nom": "REFROID.",
-      "fonction": "vehicle.power.coolers",
+      "type": "slider",
+      "nom": "DES GAZ",
+      "fonction": "vehicle.controls.throttle",
       "props": {
-        "kind": "bool",
-        "x": 6,
-        "y": 1,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#4fc3f7"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "VIE",
-      "fonction": "vehicle.power.life_support",
-      "props": {
-        "kind": "bool",
         "x": 0,
         "y": 2,
-        "w": 2,
+        "w": 4,
         "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#81c784"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "GRAVITÉ",
-      "fonction": "vehicle.power.gravity_generators",
-      "props": {
-        "kind": "bool",
-        "x": 2,
-        "y": 2,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
+        "min": 0,
+        "max": 100,
         "color": "#4fc3f7"
       }
     },
     {
-      "type": "indicator",
-      "nom": "CAPTEURS",
-      "fonction": "vehicle.power.sensors",
+      "type": "button",
+      "nom": "BOOST",
+      "fonction": "vehicle.actions.boost.toggle",
       "props": {
-        "kind": "bool",
         "x": 4,
         "y": 2,
         "w": 2,
         "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#4fc3f7"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "BCL GEN",
-      "fonction": "vehicle.power.shield_generators",
-      "props": {
-        "kind": "bool",
-        "x": 6,
-        "y": 2,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#4fc3f7"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "BCL ÉMT",
-      "fonction": "vehicle.power.shield_emitters",
-      "props": {
-        "kind": "bool",
-        "x": 0,
-        "y": 3,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#4fc3f7"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "AN PWR",
-      "fonction": "vehicle.annunciators.pwr",
-      "props": {
-        "kind": "value",
-        "x": 2,
-        "y": 3,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#ffb74d"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "AN WPN",
-      "fonction": "vehicle.annunciators.wpn",
-      "props": {
-        "kind": "value",
-        "x": 4,
-        "y": 3,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#ffb74d"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "AN THR",
-      "fonction": "vehicle.annunciators.thr",
-      "props": {
-        "kind": "value",
-        "x": 6,
-        "y": 3,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
         "color": "#ffb74d"
       }
     },
     {
       "type": "button",
-      "nom": "MOTEURS",
-      "fonction": "",
+      "nom": "QUANTUM",
+      "fonction": "vehicle.actions.quantum.start",
       "props": {
-        "kind": null,
         "x": 0,
-        "y": 4,
-        "w": 2,
+        "y": 3,
+        "w": 3,
         "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#4fc3f7"
+        "color": "#b39ddb"
       }
     },
     {
       "type": "button",
-      "nom": "REFROID.",
-      "fonction": "",
+      "nom": "RECH. BOUCLIERS",
+      "fonction": "vehicle.actions.shields.recharge",
       "props": {
-        "kind": null,
-        "x": 2,
-        "y": 4,
-        "w": 2,
+        "x": 3,
+        "y": 3,
+        "w": 3,
         "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#4fc3f7"
-      }
-    },
-    {
-      "type": "button",
-      "nom": "VIE",
-      "fonction": "",
-      "props": {
-        "kind": null,
-        "x": 4,
-        "y": 4,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#81c784"
-      }
-    },
-    {
-      "type": "button",
-      "nom": "GRAVITÉ",
-      "fonction": "",
-      "props": {
-        "kind": null,
-        "x": 6,
-        "y": 4,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
         "color": "#4fc3f7"
       }
     }

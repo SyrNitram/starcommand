@@ -2,17 +2,66 @@
   "elements": [
     {
       "type": "indicator",
-      "nom": "PWR",
-      "fonction": "vehicle.annunciators.pwr",
+      "nom": "TRAIN",
+      "fonction": "vehicle.annunciators.gear",
       "props": {
-        "kind": "value",
+        "kind": "bool",
         "x": 0,
         "y": 0,
         "w": 2,
         "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "VTOL",
+      "fonction": "vehicle.annunciators.vtol",
+      "props": {
+        "kind": "bool",
+        "x": 2,
+        "y": 0,
+        "w": 2,
+        "h": 1,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "BOOST",
+      "fonction": "vehicle.annunciators.boost",
+      "props": {
+        "kind": "bool",
+        "x": 4,
+        "y": 0,
+        "w": 2,
+        "h": 1,
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "SOL",
+      "fonction": "vehicle.annunciators.at_terrain",
+      "props": {
+        "kind": "bool",
+        "x": 6,
+        "y": 0,
+        "w": 2,
+        "h": 1,
+        "color": "#81c784"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "PWR",
+      "fonction": "vehicle.annunciators.pwr",
+      "props": {
+        "kind": "bool",
+        "x": 0,
+        "y": 1,
+        "w": 2,
+        "h": 1,
         "color": "#ffb74d"
       }
     },
@@ -21,15 +70,12 @@
       "nom": "WPN",
       "fonction": "vehicle.annunciators.wpn",
       "props": {
-        "kind": "value",
+        "kind": "bool",
         "x": 2,
-        "y": 0,
+        "y": 1,
         "w": 2,
         "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#ffb74d"
+        "color": "#e57373"
       }
     },
     {
@@ -37,223 +83,25 @@
       "nom": "THR",
       "fonction": "vehicle.annunciators.thr",
       "props": {
-        "kind": "value",
-        "x": 4,
-        "y": 0,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#ffb74d"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "SHLD",
-      "fonction": "vehicle.annunciators.shld",
-      "props": {
-        "kind": "value",
-        "x": 6,
-        "y": 0,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#ffb74d"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "COOL",
-      "fonction": "vehicle.annunciators.cool",
-      "props": {
-        "kind": "value",
-        "x": 0,
-        "y": 1,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#ffb74d"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "QDRV",
-      "fonction": "vehicle.annunciators.qdrv",
-      "props": {
-        "kind": "value",
-        "x": 2,
-        "y": 1,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#ffb74d"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "RADR",
-      "fonction": "vehicle.annunciators.radr",
-      "props": {
-        "kind": "value",
-        "x": 4,
-        "y": 1,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#ffb74d"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "PROX",
-      "fonction": "vehicle.annunciators.prox",
-      "props": {
-        "kind": "value",
-        "x": 6,
-        "y": 1,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#ffb74d"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "HIT",
-      "fonction": "vehicle.annunciators.hit",
-      "props": {
-        "kind": "value",
-        "x": 0,
-        "y": 2,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#e57373"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "MISL",
-      "fonction": "vehicle.annunciators.misl",
-      "props": {
-        "kind": "value",
-        "x": 2,
-        "y": 2,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#e57373"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "TIR",
-      "fonction": "feedback.gunfire",
-      "props": {
         "kind": "bool",
         "x": 4,
-        "y": 2,
+        "y": 1,
         "w": 2,
         "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#e57373"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "SEC.",
-      "fonction": "feedback.stick_shaker",
-      "props": {
-        "kind": "bool",
-        "x": 6,
-        "y": 2,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#e57373"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "BOOST CRIT",
-      "fonction": "vehicle.boost_critical",
-      "props": {
-        "kind": "bool",
-        "x": 0,
-        "y": 3,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#e57373"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "MENU",
-      "fonction": "game.menu_open",
-      "props": {
-        "kind": "bool",
-        "x": 2,
-        "y": 3,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
         "color": "#4fc3f7"
       }
     },
     {
       "type": "indicator",
-      "nom": "TÉLÉMÉTRIE",
-      "fonction": "system.telemetry_connected",
+      "nom": "FEUX",
+      "fonction": "vehicle.annunciators.lights",
       "props": {
         "kind": "bool",
-        "x": 4,
-        "y": 3,
-        "w": 2,
-        "h": 1,
-        "min": null,
-        "max": null,
-        "unit": null,
-        "color": "#81c784"
-      }
-    },
-    {
-      "type": "indicator",
-      "nom": "FPS",
-      "fonction": "game.fps",
-      "props": {
-        "kind": "value",
         "x": 6,
-        "y": 3,
+        "y": 1,
         "w": 2,
         "h": 1,
-        "min": null,
-        "max": null,
-        "unit": "",
-        "color": "#4fc3f7"
+        "color": "#ffb74d"
       }
     }
   ]
