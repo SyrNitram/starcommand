@@ -42,6 +42,10 @@ def main():
         pg2.goto(f"http://127.0.0.1:{PORT}/", wait_until="networkidle")
         pg2.wait_for_timeout(800)
         pg2.screenshot(path=str(SHOTS / "11_deck_web_pc.png"))
+        # vue layout (bureau 2D comme la preview du designer)
+        pg2.click("#btnView")
+        pg2.wait_for_timeout(600)
+        pg2.screenshot(path=str(SHOTS / "13_deck_web_layout.png"))
         b.close()
     print("captures web OK")
 

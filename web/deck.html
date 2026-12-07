@@ -44,13 +44,14 @@
   .band .tabs button.on{color:var(--ec,#4fc3f7);border-color:var(--ec,#4fc3f7)}
 
   .panel{flex:1;min-height:0;display:flex}
-  .grid{flex:1;display:grid;gap:6px;padding:8px;background:var(--card);
-    border:1px solid var(--line);border-radius:10px;min-height:0}
+  /* cadre de panneau identique au PanelGridWidget Qt : #0a0f14 / #1f3a4a */
+  .grid{flex:1;display:grid;gap:6px;padding:8px;background:#0a0f14;
+    border:1px solid #1f3a4a;border-radius:6px;min-height:0}
   .el{position:relative;min-width:0;min-height:0;display:flex;align-items:center;
-    justify-content:center;border-radius:8px;overflow:hidden;font-size:12px;
+    justify-content:center;border-radius:4px;overflow:hidden;font-size:11px;
     font-weight:700;letter-spacing:.5px}
-  .el.box{background:#0d131a;border:1px solid var(--line)}
-  button.el{border:2px solid currentColor;background:#0d131a;color:var(--cyan);
+  .el.box{background:#0d131a;border:1px solid #1f3a4a}
+  button.el{border:1px solid;background:#10161d;color:#cfe3e8;
     font:inherit;cursor:pointer}
   button.el:active{filter:brightness(1.5)}
   button.el.flash{animation:flash .45s}
@@ -59,12 +60,31 @@
     width:100%;height:100%;padding:5px 7px}
   .el .lbl{font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden;
     text-overflow:ellipsis}
+  .el .lbl.c{text-align:center;width:100%;white-space:normal}
   .track{height:9px;border-radius:4px;background:#0a0f14;overflow:hidden}
   .track .fill{height:100%;border-radius:4px}
-  .led{width:9px;height:9px;border-radius:50%;background:#39241f;flex:none}
-  .led.on{box-shadow:0 0 7px currentColor}
+  .led{font-size:16px;line-height:1;flex:none;color:#39241f}
+  .led.on{text-shadow:0 0 7px currentColor}
   .row{display:flex;align-items:center;gap:6px;width:100%}
-  .val{font-size:13px}
+  .val{font-size:13px;color:var(--ink)}
+
+  /* vue layout : bureau 2D comme la preview du designer Qt */
+  .desk{flex:1;min-height:0;position:relative;margin:0 10px 10px;
+    background:#070b0f;border:1px solid #1f3a4a;border-radius:8px;overflow:hidden}
+  .desk .srect{position:absolute;background:#0e1a22;border:2px solid #35e0c8;
+    border-radius:6px;padding:4px 6px;overflow:hidden;cursor:pointer;
+    display:flex;flex-direction:column;gap:3px}
+  .desk .srect.sel{border-color:#ffce54}
+  .desk .srect .t{font-size:10px;font-weight:700;color:#7ff0dd;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .desk .srect .chips{display:flex;flex-wrap:wrap;gap:3px;overflow:hidden}
+  .desk .srect .chips span{font-size:8px;color:#7fd6c4;border:1px solid #1f3a4a;
+    border-radius:3px;padding:0 3px;white-space:nowrap}
+  .desk .srect .bandmini{display:flex;gap:2px;overflow:hidden}
+  .desk .srect .bandmini i{font-style:normal;font-size:8px;color:var(--dim);
+    border:1px solid #1f3a4a;border-radius:3px;padding:0 3px}
+  #btnView{flex:none;background:var(--card);border:1px solid var(--line);
+    color:var(--cyan);border-radius:8px;padding:6px 12px;font-size:11px;font-weight:700}
 
   footer{flex:none;display:flex;align-items:center;gap:8px;padding:4px 14px 8px;
     color:var(--dim);font-size:10px}
@@ -82,6 +102,7 @@
   <h1 id="appName">StarCommand</h1>
   <span class="ver" id="ver"></span>
   <span class="spacer"></span>
+  <button id="btnView">Vue layout</button>
   <span class="lay" id="layName"></span>
 </header>
 <div class="screentabs" id="screenTabs"></div>
@@ -90,6 +111,7 @@
   <div class="panel" id="panelBox"></div>
   <div class="band bas" id="bandBottom" style="display:none"></div>
 </div>
+<div class="desk" id="deskView" style="display:none"></div>
 <footer>
   <span id="devInfo">…</span>
   <span class="idwrap">
@@ -163,7 +185,7 @@ function buildElement(e,p,t,prefix){
   const sd=seed(prefix+'/'+nom);
   if(t==='button'||t==='bouton'){
     const b=el('button','el');
-    b.style.color=color; b.textContent=nom;
+    b.style.borderColor=color; b.textContent=nom;
     b.addEventListener('click',()=>{
       b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
       act(prefix,nom);
@@ -173,7 +195,7 @@ function buildElement(e,p,t,prefix){
   const box=el('div','el box');
   const inner=el('div','inner');
   if(t==='indicator'&&(p.kind==='bar'||t==='jauge')){
-    const lbl=el('div','lbl',nom); lbl.style.color=color;
+    const lbl=el('div','lbl c',nom); lbl.style.color=color;
     const track=el('div','track'); const fill=el('div','fill');
     const v=Math.round(35+sd*60);
     fill.style.width=v+'%'; fill.style.background=color;
@@ -182,9 +204,10 @@ function buildElement(e,p,t,prefix){
     box.appendChild(inner); return box;
   }
   if(t==='indicator'&&p.kind==='bool'){
-    const lbl=el('div','lbl',nom); lbl.style.color=color;
-    const led=el('span','led'+(sd>0.5?' on':'')); led.style.background=sd>0.5?color:'#39241f';
-    led.style.color=color; led.dataset.on=sd>0.5?'1':'0'; led.dataset.color=color;
+    const lbl=el('div','lbl',nom); lbl.style.color='#7fd6c4';
+    const led=el('span','led'+(sd>0.5?' on':''),'●');
+    led.style.color=sd>0.5?color:'#39241f';
+    led.dataset.on=sd>0.5?'1':'0'; led.dataset.color=color;
     inner.appendChild(lbl);
     const r=el('div','row'); r.appendChild(led); inner.appendChild(r);
     box.appendChild(inner); return box;
@@ -195,6 +218,7 @@ function buildElement(e,p,t,prefix){
     inner.appendChild(v); box.appendChild(inner); return box;
   }
   if(t==='slider'){
+    box.style.border='1px solid #1f3a4a';
     const lbl=el('div','lbl',nom); lbl.style.color=color;
     const r=document.createElement('input'); r.type='range';
     r.min=p.min||0; r.max=p.max||100; r.value=Math.round((p.min||0)+sd*((p.max||100)-(p.min||0)));
@@ -203,8 +227,8 @@ function buildElement(e,p,t,prefix){
     inner.appendChild(lbl); inner.appendChild(r);
     box.appendChild(inner); return box;
   }
-  /* label / inconnu */
-  const v=el('span','val',nom); v.style.color='#9fb6c0';
+  /* label / inconnu : comme le défaut Qt (cadre #0d131a + texte neutre) */
+  const v=el('span','val',nom);
   inner.appendChild(v); box.appendChild(inner); return box;
 }
 function act(panel,nom){
@@ -271,6 +295,69 @@ function renderScreens(){
   });
 }
 
+/* ---------- vue layout : bureau 2D comme la preview du designer ---------- */
+let deskOn=false;
+function renderDesk(){
+  const host=document.getElementById('deskView');
+  host.innerHTML='';
+  const rects=(DECK&&DECK.layout_data&&DECK.layout_data.rectangles)||[];
+  const ecrans=(DECK&&DECK.layout_data&&DECK.layout_data.ecrans)||[];
+  if(!rects.length){host.appendChild(el('div','val','(aucun rectangle)'));return;}
+  /* unités logiques Qt : 34 px par pouce à l'échelle 1 ; on borné puis on ajuste */
+  const PX=34;
+  const boxes=rects.map(r=>{
+    const pouce=parseFloat(r.pouce)||27;
+    let rw=16,rh=9;
+    const parts=String(r.ratio||'16:9').split(':');
+    if(parts.length===2){rw=parseFloat(parts[0])||16;rh=parseFloat(parts[1])||9;}
+    let w=pouce*PX, h=w*(rh/rw);
+    if(r.orientation==='portrait'){const t=w;w=h;h=t;}
+    return {r,x:parseFloat(r.x)||0,y:parseFloat(r.y)||0,w,h};
+  });
+  const minX=Math.min(...boxes.map(b=>b.x)), minY=Math.min(...boxes.map(b=>b.y));
+  const maxX=Math.max(...boxes.map(b=>b.x+b.w)), maxY=Math.max(...boxes.map(b=>b.y+b.h));
+  const bw=Math.max(1,maxX-minX), bh=Math.max(1,maxY-minY);
+  /* échelle uniforme + centrage : le ratio des écrans est préservé */
+  const dw=Math.max(50,host.clientWidth), dh=Math.max(50,host.clientHeight);
+  const sc=Math.min((dw-16)/bw,(dh-16)/bh);
+  const ox=(dw-bw*sc)/2, oy=(dh-bh*sc)/2;
+  boxes.forEach((b,i)=>{
+    const ei=Math.max(0,ecrans.findIndex(e=>e.num===b.r.num_ecran));
+    const d=el('div','srect'+(ei===curScreen?' sel':''));
+    d.style.left=(ox+(b.x-minX)*sc)+'px';
+    d.style.top=(oy+(b.y-minY)*sc)+'px';
+    d.style.width=Math.max(40,b.w*sc)+'px';
+    d.style.height=Math.max(30,b.h*sc)+'px';
+    const ec=ecrans.find(e=>e.num===b.r.num_ecran)||{};
+    const t=el('div','t','#'+b.r.num_ecran+' '+(b.r.nom||ec.nom||'')+' ('+(b.r.ratio||'')+')');
+    d.appendChild(t);
+    const bm=el('div','bandmini');
+    (ec.panneaux||[]).forEach(p=>{bm.appendChild(el('i','',p.slice(0,10)));});
+    d.appendChild(bm);
+    const chips=el('div','chips');
+    (ec.panneaux||[]).forEach(p=>{chips.appendChild(el('span','',p));});
+    d.appendChild(chips);
+    d.addEventListener('click',()=>{
+      curScreen=ei; deskOn=false; applyView();
+      renderScreens();
+      const scr=ecrans[ei]||{};
+      renderBands(scr); renderPanel((scr.panneaux||[])[curPanel[ei]||0]);
+    });
+    host.appendChild(d);
+  });
+}
+function applyView(){
+  document.getElementById('deskView').style.display=deskOn?'block':'none';
+  document.getElementById('screenBox').style.display=deskOn?'none':'flex';
+  document.getElementById('screenTabs').style.display=deskOn?'none':'flex';
+  document.getElementById('btnView').textContent=deskOn?'Vue deck':'Vue layout';
+  if(deskOn)renderDesk();
+}
+document.getElementById('btnView').addEventListener('click',()=>{
+  deskOn=!deskOn; applyView();
+});
+addEventListener('resize',()=>{ if(deskOn)renderDesk(); });
+
 /* ---------- boucle de chargement ---------- */
 function applyDeck(d){
   DECK=d;
@@ -283,6 +370,7 @@ function applyDeck(d){
   const scr=(d.layout_data.ecrans||[])[curScreen]||{};
   renderBands(scr);
   renderPanel((scr.panneaux||[])[curPanel[curScreen]||0]);
+  if(deskOn)renderDesk();
 }
 async function pull(){
   try{
@@ -305,7 +393,7 @@ setInterval(()=>{
   document.querySelectorAll('.led').forEach(l=>{
     if(Math.random()<0.15){
       const on=l.dataset.on==='1'?'0':'1'; l.dataset.on=on;
-      l.style.background=on==='1'?l.dataset.color:'#39241f';
+      l.style.color=on==='1'?l.dataset.color:'#39241f';
     }
   });
 },900);
