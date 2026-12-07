@@ -196,6 +196,18 @@ def main() -> int:
     check("panneau : clic bouton -> action avec fonction",
           got and got[0] == ("BOOST", "vehicle.actions.boost.toggle", None), str(got))
 
+    # --- héritage bibliothèque -> instance (EX-5) ---
+    res = sca.resolve_element({"from": "Bouton boost"})
+    check("élément : hérite du modèle bibliothèque",
+          res.get("type") == "button" and
+          res.get("fonction") == "vehicle.actions.boost.toggle", str(res))
+    res2 = sca.resolve_element({"from": "Bouton boost", "nom": "X",
+                                "fonction": "vehicle.actions.gear.toggle"})
+    check("élément : l'instance écrase le modèle",
+          res2.get("nom") == "X" and
+          res2.get("fonction") == "vehicle.actions.gear.toggle",
+          str(res2))
+
     # --- designer de panneaux : fonction par instance (EX-5) ---
     pd2 = sca.PanelDesignerWindow(ctrl)
     pd2.show()

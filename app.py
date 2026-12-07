@@ -247,6 +247,26 @@ def set_action_hook(fn):
     _ACTION_HOOK = fn
 
 
+def resolve_element(e: dict) -> dict:
+    """Fusionne un élément de panneau avec son modèle de bibliothèque (``from``).
+
+    EX-5 : l'éditeur de panneau peut définir la fonction par instance ; sinon
+    l'élément hérite du modèle de la bibliothèque (type, fonction, props).
+    """
+    src = e.get("from")
+    if not src or src not in ELEMENTS:
+        return e
+    base = dict(ELEMENTS[src])
+    base["props"] = dict(base.get("props", {}))
+    for k, v in e.items():
+        if k != "props":
+            base[k] = v
+    p = dict(base["props"])
+    p.update(e.get("props", {}))
+    base["props"] = p
+    return base
+
+
 def _record_action(act: dict) -> None:
     RECENT_ACTIONS.insert(0, act)
     del RECENT_ACTIONS[20:]
@@ -282,8 +302,11 @@ def deck_payload() -> bytes:
     data = LAYOUTS.get(name, {}) if name else {}
     used = {p for e in data.get("ecrans", []) for p in e.get("panneaux", [])}
     chans = set()
-    for p in used:
-        for e in PANELS.get(p, {}).get("elements", []):
+    panels_out = {}
+    for p in sorted(used):
+        els = [resolve_element(e) for e in PANELS.get(p, {}).get("elements", [])]
+        panels_out[p] = {"elements": els}
+        for e in els:
             f = e.get("fonction") or ""
             if f in bridge_mod.CHANNELS:
                 chans.add(f)
@@ -292,7 +315,7 @@ def deck_payload() -> bytes:
         "version": VERSION,
         "layout": name,
         "layout_data": data,
-        "panels": {p: PANELS.get(p, {}) for p in sorted(used)},
+        "panels": panels_out,
         "telemetry": BRIDGE.telemetry_for(sorted(chans)),
         "commands": bridge_mod.COMMANDS,
     }, ensure_ascii=False).encode("utf-8")
@@ -1086,7 +1109,7 @@ class PanelGridWidget(QWidget):
                 wgt.setText(f"{v}{unit}")
 
     def _build(self):
-        els = self.panel.get("elements", [])
+        els = [resolve_element(e) for e in self.panel.get("elements", [])]
         cols = max([int(e.get("props", {}).get("x", 0)) + int(e.get("props", {}).get("w", 1)) for e in els] or [1])
         rows = max([int(e.get("props", {}).get("y", 0)) + int(e.get("props", {}).get("h", 1)) for e in els] or [1])
         self._cols, self._rows = cols, rows
@@ -2226,7 +2249,9 @@ class PanelDesignerWindow(QMainWindow):
         for i, e in enumerate(self._elements()):
             row = QHBoxLayout()
             row.setSpacing(4)
-            lbl = QLabel(f"{e.get('type', '?')} : {e.get('nom', '?')}")
+            r = resolve_element(e)
+            lbl = QLabel(f"{r.get('type', '?')} : {r.get('nom', '?')}"
+                         + ("  (bibliothèque)" if e.get("from") else ""))
             lbl.setStyleSheet("font-weight: 700;")
             row.addWidget(lbl, 1)
             b_up = QPushButton("↑")
@@ -2313,6 +2338,11 @@ class PanelDesignerWindow(QMainWindow):
         self.cmb_fon.addItems(FUNCTIONS)
         self.cmb_fon.setEditable(True)
         dl.addWidget(self.cmb_fon)
+        dl.addWidget(QLabel("Ou depuis la bibliothèque :"))
+        self.cmb_lib = QComboBox()
+        self.cmb_lib.addItem("(élément neuf)")
+        self.cmb_lib.addItems(sorted(ELEMENTS.keys()))
+        dl.addWidget(self.cmb_lib)
         row = QHBoxLayout()
         b_ok = QPushButton("Ajouter")
         b_ok.clicked.connect(dlg.accept)
@@ -2323,12 +2353,16 @@ class PanelDesignerWindow(QMainWindow):
         dl.addLayout(row)
         dlg.resize(340, 220)
         if dlg.exec() == QDialog.Accepted:
-            self._panel().setdefault("elements", []).append({
-                "type": self.cmb_type.currentText(),
-                "nom": self.edit_nom.text(),
-                "fonction": self.cmb_fon.currentText(),
-                "props": {},
-            })
+            src = self.cmb_lib.currentText()
+            if src and src in ELEMENTS:
+                self._panel().setdefault("elements", []).append({"from": src})
+            else:
+                self._panel().setdefault("elements", []).append({
+                    "type": self.cmb_type.currentText(),
+                    "nom": self.edit_nom.text(),
+                    "fonction": self.cmb_fon.currentText(),
+                    "props": {},
+                })
             self._render()
 
     def _del_elem(self, i):
@@ -2611,6 +2645,10 @@ class ElementDesignerWindow(QMainWindow):
         outer.addWidget(body, 1)
         self._load_props()
         self._render_preview()
+        self._timer = QTimer(self)
+        self._timer.setInterval(1000)
+        self._timer.timeout.connect(self._render_preview)
+        self._timer.start()
 
     def _load_props(self):
         e = self._elem()
@@ -2643,7 +2681,7 @@ class ElementDesignerWindow(QMainWindow):
             h.addWidget(QPushButton(self._elem_name))
         elif t == "Jauge":
             bar = QProgressBar()
-            bar.setValue(65)
+            bar.setValue(int(BRIDGE.value(e.get("fonction") or "") or 65))
             bar.setFixedWidth(220)
             h.addWidget(bar)
         elif t == "Slider":

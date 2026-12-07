@@ -201,3 +201,18 @@ harness relancé (tous les checks OK).
 - Exe onedir rebuildé et validé en réel : fenêtre, QR, layout SC, `/api/deck` avec
   41 canaux télémétrie, `/api/action` → notification tray « MFD Puissance › BOOST ».
 - Incident noté : `>>>` (JS) invalide en Python — right shift = `>>`.
+
+## F.3.1 — héritage bibliothèque → instance + preview éléments télémétrée (8 déc.)
+
+- `resolve_element()` : un élément de panneau peut porter `"from": <modèle>` ; le
+  rendu (preview Qt, page web, payload deck) fusionne le modèle de la bibliothèque
+  sous l'instance — l'instance écrase type/nom/fonction/props (EX-5 strict).
+- Designer de panneaux : « Ajouter un élément » propose aussi la bibliothèque
+  (insertion par référence `"from"`), et la liste affiche l'élément résolu avec la
+  mention « (bibliothèque) ».
+- Designer d'éléments : sa preview lit la télémétrie du bridge (jauge bindée sur la
+  fonction, rafraîchie à 1 s) — cohérence EX-3.
+- Harness : +2 checks (héritage modèle, écrasement par l'instance). Tous verts.
+- Exe onedir rebuildé et validé en réel (PID tué après contrôle) : deck servi avec
+  éléments résolus (12 éléments MFD Navigation, premier = VITESSE sur
+  vehicle.physics.speed).

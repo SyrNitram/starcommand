@@ -71,3 +71,22 @@ L'utilisateur étend tout cela grâce aux éditeurs et l'utilise grâce à son t
 2. Ordre de priorité des MFD par défaut ?
 3. Voix / Discord / Obsidian : dans le périmètre maintenant ou plus tard ?
 4. La « vue layout » web et les captures de démo : on les garde comme comforts ou on les retire pour ne laisser qu'EX-1 strict ?
+## 6. Statut d'implémentation (8 déc., lot F.3.0/F.3.1)
+
+- EX-1 : OK — la page web est un écran du layout rendu par le même système ; la vue
+  « desk » web et la démo ont été retirées (strict EX-1).
+- EX-2 : OK — `bridge.py` (TelemetrySource/ActionSink/Bridge) ; backend simulé
+  (SimTelemetry) + adaptateurs stubs (GrpcTelemetry, GameSink).
+- EX-3 : OK — chaque champ d'éditeur a un effet sur toutes les surfaces (payload
+  deck + previews + web), testé par harness.
+- EX-4 : OK — types bouton/slider/afficheur/voyant/texte rendus sur toutes les
+  surfaces ; type inconnu dégradé en texte.
+- EX-5 : OK — fonction éditable par instance dans le designer de panneau ;
+  héritage bibliothèque par `"from"` avec écrasement par l'instance.
+- EX-6 : OK — poll `/api/deck` 8 s + re-render ; harness vérifie payload, bindings,
+  actions montantes.
+- EX-7 : OK — interface prête + stubs documentés ; 100 % du reste testable seul.
+- EX-8 : OK — 10 panneaux MFD SC, 13 éléments, 4 layouts (defaults.py, dumpés en
+  JSON par tools/write_defaults.py).
+- EX-9 : OK — ajout layout/écran/panneau/élément/fonction sans code ; save →
+  surfaces immediately.
