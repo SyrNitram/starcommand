@@ -216,3 +216,18 @@ harness relancé (tous les checks OK).
 - Exe onedir rebuildé et validé en réel (PID tué après contrôle) : deck servi avec
   éléments résolus (12 éléments MFD Navigation, premier = VITESSE sur
   vehicle.physics.speed).
+
+## F.3.2 — v1.0.0 : bug preview designer corrigé, version finale (8 déc.)
+
+- Bug corrigé : l'édition F.3.0 avait inséré `_on_rect_action` AU MILIEU de
+  `_make_rect`, si bien que les rectangles du designer de layout n'étaient plus
+  positionnés ni montrés (preview vide). Corps de `_make_rect` restauré,
+  `_on_rect_action` replacé en méthode séparée. Capture 03 relue : preview de
+  nouveau peuplée (MFD Navigation / Boucliers avec télémétrie live).
+- `VERSION` → `1.0.0` (plus de « A. » : pas d'alpha, pas d'entre-deux).
+- README réécrit à l'état v1.0.0 (bridge, contenu par défaut, EXIGENCES,
+  structure avec bridge.py / defaults.py / tools/).
+- Exe onedir rebuildé et validé en réel : fenêtre « StarCommand Fork ● ACTIF
+  V 1.0.0 », QR, layout « Cockpit 3 écrans », `/api/deck` 41 canaux,
+  `/api/action` TIR → notification tray « MFD Armement › TIR ». PID tué après
+  contrôle (règle §1.3.6).

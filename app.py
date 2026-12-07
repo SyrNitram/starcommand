@@ -58,7 +58,7 @@ from PySide6.QtWidgets import (
 # pouvoir tourner en parallèle de l'original (mutex, serveur local, port).
 APP_NAME = "StarCommand Fork"
 SUBTITLE = "fork — build autonome"
-VERSION = "A.1.0"
+VERSION = "1.0.0"
 PORT = 8091
 SINGLE_MUTEX = "StarCommandFork_SingleInstance_Mutex"
 SINGLE_SERVER = "StarCommandFork_instance"
@@ -1756,9 +1756,6 @@ class LayoutDesignerWindow(QMainWindow):
             ecran = {"num": num, "nom": f"Écran {num}", "bande": _bande(), "panneaux": []}
         sr = ScreenRect(r, ecran, self.preview, scale=self._zoom,
                         on_action=self._on_rect_action)
-
-    def _on_rect_action(self, panel: str, e: dict, value=None) -> None:
-        self.ctrl.send_action(panel, e, value)
         sr._rect_index = i
         sr._zoom = self._zoom
         sr._pan = self._pan
@@ -1774,6 +1771,9 @@ class LayoutDesignerWindow(QMainWindow):
             sr.setStyleSheet("QFrame#screenRect { border: 3px solid #ffce54; }")
         sr.show()
         return sr
+
+    def _on_rect_action(self, panel: str, e: dict, value=None) -> None:
+        self.ctrl.send_action(panel, e, value)
 
     @staticmethod
     def _logical_size(r: dict):
