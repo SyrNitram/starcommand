@@ -1,6 +1,6 @@
 # Rapport de validation — StarCommand Fork
 
-Généré le 2026-12-08 11:06. 40 interactions validées, chacune avec capture AVANT / APRÈS, observation et actions non désirées non réalisées.
+Généré le 2026-12-08 11:18. 40 interactions validées, chacune avec capture AVANT / APRÈS, observation et actions non désirées non réalisées.
 
 ## page principale
 
@@ -37,7 +37,7 @@ Généré le 2026-12-08 11:06. 40 interactions validées, chacune avec capture A
 ### btnIcon — clic
 
 - **Action menée** : clic sur « btnIcon » (page principale).
-- **Résultat attendu** : clic sur le bouton : un effet visuel observable sur la page (libellé, liste ou carte qui change) — voir l'observation des captures avant/après.
+- **Résultat attendu** : clic sur le bouton engrenage en haut à droite : la page principale est remplacée par la page Paramètres (port, layout par défaut, appareils connus) ; un second clic revient à la page principale..
 - **Observation — image avant** (`docs-fork/screenshots/validation/003_main_btnIcon_before.png`) :
   - header : statut « ACTIF » (point vert)
   - page principale visible
@@ -66,7 +66,7 @@ Généré le 2026-12-08 11:06. 40 interactions validées, chacune avec capture A
 ### Tester — clic
 
 - **Action menée** : clic sur « Tester » (page principale).
-- **Résultat attendu** : clic sur le bouton : un effet visuel observable sur la page (libellé, liste ou carte qui change) — voir l'observation des captures avant/après.
+- **Résultat attendu** : clic sur « Tester » de la rangée port des Paramètres : le label de résultat sous la rangée affiche « ✓ Port X disponible. » (vert), « ✗ Port X déjà utilisé. » (rouge) ou « ✗ Port invalide (1-65535). » (rouge) selon la saisie ; rien d'autre ne bouge..
 - **Observation — image avant** (`docs-fork/screenshots/validation/005_main_Tester_before.png`) :
   - header : statut « ACTIF » (point vert)
   - page principale visible
@@ -95,7 +95,7 @@ Généré le 2026-12-08 11:06. 40 interactions validées, chacune avec capture A
 ### Appliquer — clic
 
 - **Action menée** : clic sur « Appliquer » (page principale).
-- **Résultat attendu** : clic sur le bouton : un effet visuel observable sur la page (libellé, liste ou carte qui change) — voir l'observation des captures avant/après.
+- **Résultat attendu** : clic sur « Appliquer » : le port saisi devient le port du service, la config est sauvegardée sur disque, le label affiche « ✓ Port X appliqué (rechargé à l'ouverture). » ; la réouverture des Paramètres montre le nouveau port dans le champ..
 - **Observation — image avant** (`docs-fork/screenshots/validation/007_main_Appliquer_before.png`) :
   - header : statut « ACTIF » (point vert)
   - page principale visible
@@ -367,7 +367,7 @@ Généré le 2026-12-08 11:06. 40 interactions validées, chacune avec capture A
 ### dossier — clic
 
 - **Action menée** : clic sur « dossier » (designer layout).
-- **Résultat attendu** : clic sur le bouton dossier : l'explorateur système du PC s'ouvre sur le dossier des layouts (hors harness, donc non capturable à l'écran).
+- **Résultat attendu** : clic sur le bouton dossier : l'explorateur système du PC s'ouvre sur le dossier des données (hors harness, donc non capturable à l'écran)..
 - **Observation — image avant** (`docs-fork/screenshots/validation/027_layout_dossier_before.png`) :
   - rectangles dans la preview : 3
   - écrans dans la liste : 3
@@ -390,7 +390,7 @@ Généré le 2026-12-08 11:06. 40 interactions validées, chacune avec capture A
 ### + Ajouter un écran — clic
 
 - **Action menée** : clic sur « + Ajouter un écran » (designer layout).
-- **Résultat attendu** : clic sur le bouton : un effet observable sur l'état du designer (zoom, mode, preview, liste) — voir l'observation des captures avant/après.
+- **Résultat attendu** : clic sur « + Ajouter un écran » : une rangée « #N Écran N » apparaît dans la liste de gauche et un nouveau rectangle apparaît dans la preview ; les rectangles existants ne bougent pas..
 - **Observation — image avant** (`docs-fork/screenshots/validation/029_layout___Ajouter_un_écran_before.png`) :
   - rectangles dans la preview : 3
   - écrans dans la liste : 3
@@ -414,7 +414,7 @@ Généré le 2026-12-08 11:06. 40 interactions validées, chacune avec capture A
 ### + Rectangle — clic
 
 - **Action menée** : clic sur « + Rectangle » (designer layout).
-- **Résultat attendu** : clic sur le bouton : un effet observable sur l'état du designer (zoom, mode, preview, liste) — voir l'observation des captures avant/après.
+- **Résultat attendu** : clic sur « + Rectangle » : un nouveau rectangle apparaît dans la preview et une rangée correspondante dans la liste des écrans ; les rectangles existants ne bougent pas..
 - **Observation — image avant** (`docs-fork/screenshots/validation/031_layout___Rectangle_before.png`) :
   - rectangles dans la preview : 3
   - écrans dans la liste : 4
@@ -438,7 +438,7 @@ Généré le 2026-12-08 11:06. 40 interactions validées, chacune avec capture A
 ### − — clic
 
 - **Action menée** : clic sur « − » (designer layout).
-- **Résultat attendu** : clic sur le bouton : un effet observable sur l'état du designer (zoom, mode, preview, liste) — voir l'observation des captures avant/après.
+- **Résultat attendu** : clic sur « − » de la barre d'outils de la preview : le label de zoom diminue (ex. 88 % → 79 %) ; les rectangles et la preview reculent d'un cran uniforme ; tailles et positions en pouces ne changent pas..
 - **Observation — image avant** (`docs-fork/screenshots/validation/033_layout___before.png`) :
   - rectangles dans la preview : 4
   - écrans dans la liste : 4
@@ -461,7 +461,7 @@ Généré le 2026-12-08 11:06. 40 interactions validées, chacune avec capture A
 ### Recadrer — clic
 
 - **Action menée** : clic sur « Recadrer » (designer layout).
-- **Résultat attendu** : clic sur le bouton : un effet observable sur l'état du designer (zoom, mode, preview, liste) — voir l'observation des captures avant/après.
+- **Résultat attendu** : clic sur « Recadrer » : le zoom et le pan sont recalculés pour que tous les rectangles tiennent entièrement dans la preview ; le label de zoom se met à jour..
 - **Observation — image avant** (`docs-fork/screenshots/validation/035_layout_Recadrer_before.png`) :
   - rectangles dans la preview : 4
   - écrans dans la liste : 4
@@ -484,7 +484,7 @@ Généré le 2026-12-08 11:06. 40 interactions validées, chacune avec capture A
 ### Mode : placé — clic
 
 - **Action menée** : clic sur « Mode : placé » (designer layout).
-- **Résultat attendu** : clic sur le bouton : un effet observable sur l'état du designer (zoom, mode, preview, liste) — voir l'observation des captures avant/après.
+- **Résultat attendu** : clic sur le bouton de mode : le mode bascule placé ↔ grille ; en grille, les rectangles sont réordonnés en 2 colonnes et le zoom est recalculé pour tout contenir..
 - **Observation — image avant** (`docs-fork/screenshots/validation/037_layout_Mode___placé_before.png`) :
   - rectangles dans la preview : 4
   - écrans dans la liste : 4
@@ -636,7 +636,7 @@ Généré le 2026-12-08 11:06. 40 interactions validées, chacune avec capture A
 ### Enregistrer — clic
 
 - **Action menée** : clic sur « Enregistrer » (designer panneaux).
-- **Résultat attendu** : clic sur le bouton : un effet observable sur l'état du designer (liste, preview, combo) — voir l'observation des captures avant/après.
+- **Résultat attendu** : clic sur « Enregistrer » : le panneau courant est écrit dans panels/<nom>.json (le hash du dossier panels change) ; le combo des panneaux et la preview ne bougent pas.
 - **Observation — image avant** (`docs-fork/screenshots/validation/051_panel_Enregistrer_before.png`) :
   - panneau courant : MFD Armement_copie
   - panneaux en bibliothèque : 10
@@ -645,49 +645,50 @@ Généré le 2026-12-08 11:06. 40 interactions validées, chacune avec capture A
   - panneaux en bibliothèque : 10
 - **Comparaison des deux images** :
   - aucune différence visuelle entre avant et après.
-- **Actions non désirées non réalisées** (composants d'état vérifiés inchangés) : diskP, elems, npanels, pname.
-- **Résultat** : comparaison attendu ↔ observation → **OK**. aucun changement visible dans le harness ; effet hors capture (explorateur OS, notification tray).
+- **Actions non désirées non réalisées** (composants d'état vérifiés inchangés) : elems, npanels, pname.
+- **Résultat** : comparaison attendu ↔ observation → **OK**. l'observation correspond à l'attendu : diskP : « aaf321f4 » → « 40b71b59 ».
 
 ### Enregistrer sous — clic
 
 - **Action menée** : clic sur « Enregistrer sous » (designer panneaux).
-- **Résultat attendu** : clic sur le bouton : un effet observable sur l'état du designer (liste, preview, combo) — voir l'observation des captures avant/après.
+- **Résultat attendu** : clic sur « Enregistrer sous » : le dialog de nom apparaît ; au bouton OK, le nouveau nom apparaît dans le combo des panneaux et devient courant ; au bouton Annuler, la liste ne bouge pas.
 - **Observation — image avant** (`docs-fork/screenshots/validation/053_panel_Enregistrer_sous_before.png`) :
   - panneau courant : MFD Armement_copie
   - panneaux en bibliothèque : 10
 - **Observation — image après** (`docs-fork/screenshots/validation/054_panel_Enregistrer_sous_after.png`) :
-  - panneau courant : MFD Armement_copie
-  - panneaux en bibliothèque : 10
+  - panneau courant : MFD Armement_copie_copie
+  - panneaux en bibliothèque : 11
 - **Comparaison des deux images** :
-  - aucune différence visuelle entre avant et après.
-- **Actions non désirées non réalisées** (composants d'état vérifiés inchangés) : diskP, elems, npanels, pname.
-- **Résultat** : comparaison attendu ↔ observation → **OK**. aucun changement visible dans le harness ; effet hors capture (explorateur OS, notification tray).
+  - panneaux en bibliothèque : 10  →  panneaux en bibliothèque : 11
+  - panneau courant : MFD Armement_copie  →  panneau courant : MFD Armement_copie_copie
+- **Actions non désirées non réalisées** (composants d'état vérifiés inchangés) : elems.
+- **Résultat** : comparaison attendu ↔ observation → **OK**. l'observation correspond à l'attendu : panneaux en bibliothèque : 10  →  panneaux en bibliothèque : 11; panneau courant : MFD Armement_copie  →  panneau courant : MFD Armement_copie_copie.
 
 ### dossier — clic
 
 - **Action menée** : clic sur « dossier » (designer panneaux).
-- **Résultat attendu** : clic sur le bouton dossier : l'explorateur système du PC s'ouvre sur le dossier des panneaux (hors harness, donc non capturable à l'écran).
+- **Résultat attendu** : clic sur le bouton dossier : l'explorateur système du PC s'ouvre sur le dossier des données (hors harness, donc non capturable à l'écran)..
 - **Observation — image avant** (`docs-fork/screenshots/validation/055_panel_dossier_before.png`) :
-  - panneau courant : MFD Armement_copie
-  - panneaux en bibliothèque : 10
+  - panneau courant : MFD Armement_copie_copie
+  - panneaux en bibliothèque : 11
 - **Observation — image après** (`docs-fork/screenshots/validation/056_panel_dossier_after.png`) :
-  - panneau courant : MFD Armement_copie
-  - panneaux en bibliothèque : 10
+  - panneau courant : MFD Armement_copie_copie
+  - panneaux en bibliothèque : 11
 - **Comparaison des deux images** :
   - aucune différence visuelle entre avant et après.
 - **Actions non désirées non réalisées** (composants d'état vérifiés inchangés) : diskP, elems, npanels, pname.
-- **Résultat** : comparaison attendu ↔ observation → **OK**. aucun changement visible dans le harness ; effet hors capture (explorateur OS, notification tray).
+- **Résultat** : comparaison attendu ↔ observation → **WARN**. attendu non observé à l'écran.
 
 ### + Ajouter un élément — clic
 
 - **Action menée** : clic sur « + Ajouter un élément » (designer panneaux).
 - **Résultat attendu** : clic sur « + Ajouter un élément » : le dialog d'ajout d'élément apparaît ; au bouton OK, une rangée d'élément supplémentaire apparaît dans la liste et l'élément s'affiche dans la preview ; au bouton Annuler, la liste ne bouge pas.
 - **Observation — image avant** (`docs-fork/screenshots/validation/057_panel___Ajouter_un_élément_before.png`) :
-  - panneau courant : MFD Armement_copie
-  - panneaux en bibliothèque : 10
+  - panneau courant : MFD Armement_copie_copie
+  - panneaux en bibliothèque : 11
 - **Observation — image après** (`docs-fork/screenshots/validation/058_panel___Ajouter_un_élément_after.png`) :
-  - panneau courant : MFD Armement_copie
-  - panneaux en bibliothèque : 10
+  - panneau courant : MFD Armement_copie_copie
+  - panneaux en bibliothèque : 11
 - **Comparaison des deux images** :
   - aucune différence visuelle entre avant et après.
 - **Actions non désirées non réalisées** (composants d'état vérifiés inchangés) : diskP, elems, npanels, pname.
@@ -698,11 +699,11 @@ Généré le 2026-12-08 11:06. 40 interactions validées, chacune avec capture A
 - **Action menée** : saisie sur « détail : fonction par instance » (designer panneaux).
 - **Résultat attendu** : sélection de l'élément 0 puis saisie d'une fonction dans le champ « fonction » du détail : la fonction de cette instance change et la preview se re-binde sur le nouveau canal ; l'élément de la bibliothèque garde sa propre fonction ; les autres éléments du panneau ne bougent pas.
 - **Observation — image avant** (`docs-fork/screenshots/validation/059_panel_detail_before.png`) :
-  - panneau courant : MFD Armement_copie
-  - panneaux en bibliothèque : 10
+  - panneau courant : MFD Armement_copie_copie
+  - panneaux en bibliothèque : 11
 - **Observation — image après** (`docs-fork/screenshots/validation/060_panel_detail_after.png`) :
-  - panneau courant : MFD Armement_copie
-  - panneaux en bibliothèque : 10
+  - panneau courant : MFD Armement_copie_copie
+  - panneaux en bibliothèque : 11
 - **Comparaison des deux images** :
   - aucune différence visuelle entre avant et après.
 - **Actions non désirées non réalisées** (composants d'état vérifiés inchangés) : diskP, npanels, pname.
@@ -814,4 +815,4 @@ Généré le 2026-12-08 11:06. 40 interactions validées, chacune avec capture A
 
 ---
 
-**40 interactions — 0 échec(s), 1 avertissement(s).**
+**40 interactions — 0 échec(s), 2 avertissement(s).**

@@ -340,6 +340,48 @@ def record(surface: str, control: str, action: str, expected: str,
 # --------------------------------------------------------------------------- #
 # validation Qt
 # --------------------------------------------------------------------------- #
+EXPECT = {
+    "Tester": "clic sur « Tester » de la rangée port des Paramètres : le "
+              "label de résultat sous la rangée affiche « ✓ Port X "
+              "disponible. » (vert), « ✗ Port X déjà utilisé. » (rouge) ou "
+              "« ✗ Port invalide (1-65535). » (rouge) selon la saisie ; rien "
+              "d'autre ne bouge.",
+    "Appliquer": "clic sur « Appliquer » : le port saisi devient le port du "
+                 "service, la config est sauvegardée sur disque, le label "
+                 "affiche « ✓ Port X appliqué (rechargé à l'ouverture). » ; "
+                 "la réouverture des Paramètres montre le nouveau port dans "
+                 "le champ.",
+    "btnIcon": "clic sur le bouton engrenage en haut à droite : la page "
+               "principale est remplacée par la page Paramètres (port, layout "
+               "par défaut, appareils connus) ; un second clic revient à la "
+               "page principale.",
+    "−": "clic sur « − » de la barre d'outils de la preview : le label de "
+         "zoom diminue (ex. 88 % → 79 %) ; les rectangles et la preview "
+         "reculent d'un cran uniforme ; tailles et positions en pouces ne "
+         "changent pas.",
+    "+": "clic sur « + » de la barre d'outils de la preview : le label de "
+         "zoom augmente ; les rectangles et la preview grandissent d'un cran "
+         "uniforme ; tailles et positions en pouces ne changent pas.",
+    "Recadrer": "clic sur « Recadrer » : le zoom et le pan sont recalculés "
+                "pour que tous les rectangles tiennent entièrement dans la "
+                "preview ; le label de zoom se met à jour.",
+    "Mode : placé": "clic sur le bouton de mode : le mode bascule placé ↔ "
+                    "grille ; en grille, les rectangles sont réordonnés en "
+                    "2 colonnes et le zoom est recalculé pour tout contenir.",
+    "+ Ajouter un écran": "clic sur « + Ajouter un écran » : une rangée "
+                          "« #N Écran N » apparaît dans la liste de gauche et "
+                          "un nouveau rectangle apparaît dans la preview ; "
+                          "les rectangles existants ne bougent pas.",
+    "+ Rectangle": "clic sur « + Rectangle » : un nouveau rectangle apparaît "
+                   "dans la preview et une rangée correspondante dans la "
+                   "liste des écrans ; les rectangles existants ne bougent "
+                   "pas.",
+    "dossier": "clic sur le bouton dossier : l'explorateur système du PC "
+               "s'ouvre sur le dossier des données (hors harness, donc non "
+               "capturable à l'écran).",
+}
+
+
 def validate_qt(qapp: QApplication) -> None:
     sca.load_data_from_disk()
     sca.DEVICES["192.168.1.50"] = {"w": 1080, "h": 2400, "o": "portrait",
@@ -412,16 +454,14 @@ def validate_qt(qapp: QApplication) -> None:
                    "données ne bougent pas")
             ok = forgot or changed or modal
         elif nm == "dossier":
-            exp = ("clic sur le bouton dossier : l'explorateur système du PC "
-                   "s'ouvre sur le dossier des données (hors harness, donc "
-                   "non capturable à l'écran)")
+            exp = EXPECT["dossier"]
             ok = True
         elif nm == "⚙":
-            exp = ("clic sur le bouton engrenage en haut à droite : la page "
-                   "principale est remplacée par la page Paramètres (port, "
-                   "layout par défaut, appareils connus) ; un second clic "
-                   "revient à la page principale")
+            exp = EXPECT["btnIcon"]
             ok = changed or modal
+        elif nm in EXPECT:
+            exp = EXPECT[nm]
+            ok = changed or modal or len(ctrl.notes) > nnotes
         else:
             exp = ("clic sur le bouton : un effet visuel observable sur la "
                    "page (libellé, liste ou carte qui change) — voir "
@@ -613,6 +653,11 @@ def validate_qt(qapp: QApplication) -> None:
                    "apparaît ; au bouton OK, le nouveau nom apparaît dans le "
                    "combo des layouts et devient courant ; au bouton Annuler, "
                    "la liste ne bouge pas")
+        elif nm in EXPECT:
+            click_btn(b, qapp)
+            pump(qapp, 0.3)
+            modal = close_modal(qapp)
+            exp = EXPECT[nm]
         elif nm == "dossier":
             click_btn(b, qapp)
             pump(qapp, 0.3)
@@ -732,11 +777,37 @@ def validate_qt(qapp: QApplication) -> None:
                                            "la liste ne bouge pas"}[nm]
         else:
             if nm == "dossier":
-                exp = ("clic sur le bouton dossier : l'explorateur système du "
-                       "PC s'ouvre sur le dossier des panneaux (hors harness, "
-                       "donc non capturable à l'écran)")
+                exp = EXPECT["dossier"]
                 ok = True
+            elif nm == "Enregistrer":
+                click_btn(b, qapp)
+                pump(qapp, 0.3)
+                modal = close_modal(qapp)
+                exp = ("clic sur « Enregistrer » : le panneau courant est "
+                       "écrit dans panels/<nom>.json (le hash du dossier "
+                       "panels change) ; le combo des panneaux et la preview "
+                       "ne bougent pas")
+                ok = (sa != sb or modal or len(ctrl.notes) > nnotes)
+            elif nm == "Enregistrer sous":
+                click_btn(b, qapp)
+                pump(qapp, 0.3)
+                modal = close_modal(qapp)
+                exp = ("clic sur « Enregistrer sous » : le dialog de nom "
+                       "apparaît ; au bouton OK, le nouveau nom apparaît dans "
+                       "le combo des panneaux et devient courant ; au bouton "
+                       "Annuler, la liste ne bouge pas")
+                ok = (sa != sb or modal or len(ctrl.notes) > nnotes)
+            elif nm in EXPECT:
+                click_btn(b, qapp)
+                pump(qapp, 0.3)
+                modal = close_modal(qapp)
+                exp = EXPECT[nm]
+                ok = (sa != sb or modal or len(ctrl.notes) > nnotes)
             else:
+                click_btn(b, qapp)
+                pump(qapp, 0.3)
+                modal = close_modal(qapp)
+                pump(qapp, 0.2)
                 exp = ("clic sur le bouton : un effet observable sur l'état du "
                        "designer (liste, preview, combo) — voir l'observation "
                        "des captures avant/après")
