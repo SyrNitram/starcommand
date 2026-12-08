@@ -392,7 +392,14 @@ class _Handler(BaseHTTPRequestHandler):
             }
             self._send(204, "")
         elif u.path == "/api/deck":
-            self._send(200, deck_payload(), "application/json")
+            payload = json.loads(deck_payload().decode("utf-8"))
+            ip_num = (DEVICES.get(ip) or {}).get("numero")
+            if ip_num is None:
+                k = next((k for k in KNOWN_DEVICES if k["ip"] == ip), None)
+                ip_num = k["numero"] if k else None
+            payload["your_num"] = ip_num
+            self._send(200, json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                       "application/json")
         elif u.path == "/api/devices":
             now = time.time()
             items = [
@@ -700,9 +707,10 @@ class MainWindow(QMainWindow):
             known = next((k for k in KNOWN_DEVICES if k["ip"] == d["ip"]), None)
             spin = QSpinBox()
             spin.setRange(0, 99)
-            spin.setValue(known["numero"] if known else 0)
+            spin.setValue(known["numero"] if known else (d.get("numero") or 0))
             spin.setFixedWidth(64)
-            spin.setToolTip("Numéro d'écran (éditable)")
+            spin.setToolTip("Numéro d'écran (éditable) : quel écran du layout cet appareil affiche")
+            spin.valueChanged.connect(lambda v, ip=d["ip"]: self.set_device_num(ip, v))
             row.addWidget(spin)
             nom = QLabel(known["nom"] if known else (d.get("nom") or d["ip"]))
             nom.setObjectName("dev")
@@ -724,6 +732,19 @@ class MainWindow(QMainWindow):
             row.addWidget(btn_save_dev)
             self.dev_container.addWidget(row_w)
         self.dev_container.addStretch(1)
+
+    def set_device_num(self, ip: str, num: int) -> None:
+        """Change le n° d'écran d'un appareil : l'appareil affiche aussitôt
+        l'écran du layout portant ce numéro (page web au prochain poll)."""
+        k = next((k for k in KNOWN_DEVICES if k["ip"] == ip), None)
+        if k is not None:
+            k["numero"] = int(num)
+        d = DEVICES.get(ip)
+        if d is not None:
+            d["numero"] = int(num)
+        self.refresh_devices()
+        self._render_known_devices()
+        self.ctrl.notify(f"Appareil {ip} → écran n°{num} du layout.")
 
     def _save_device(self, d: dict) -> None:
         """Ajoute un appareil détecté aux appareils connus (point 2)."""
@@ -900,10 +921,14 @@ class MainWindow(QMainWindow):
             row = QHBoxLayout(row_w)
             row.setContentsMargins(0, 0, 0, 0)
             row.setSpacing(10)
-            num = QLabel(str(d["numero"]))
-            num.setObjectName("dev")
-            num.setFixedWidth(28)
-            row.addWidget(num)
+            spin = QSpinBox()
+            spin.setRange(0, 99)
+            spin.setValue(int(d["numero"]))
+            spin.setFixedWidth(56)
+            spin.setToolTip("N° d'écran du layout affiché par cet appareil")
+            spin.valueChanged.connect(
+                lambda v, ip=d["ip"]: self.set_device_num(ip, v))
+            row.addWidget(spin)
             nom = QLabel(d["nom"])
             nom.setObjectName("dev")
             nom.setMinimumWidth(90)
@@ -1014,6 +1039,8 @@ class MainWindow(QMainWindow):
         if cur_main in names:
             self.cmb_layout_main.setCurrentText(cur_main)
         self.cmb_layout_main.blockSignals(False)
+        # carte LAYOUT du menu principal : re-render avec le layout choisi
+        self._render_layout_main()
         # paramètres
         if hasattr(self, "cmb_layout_default"):
             cur_def = self.cmb_layout_default.currentText()
