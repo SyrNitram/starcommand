@@ -242,3 +242,52 @@ harness relancé (tous les checks OK).
 - `2-Aperçu de l'existant.md` complété : le fork est le nouveau main.
 - `docs-fork/BUGS-USER.md` supprimé du projet ; les specs d'intention ne sont pas
   modifiées, seulement complétées.
+
+## F.4.1 — lot de bugs utilisateur B-1…B-17 (8 déc.)
+
+Corrections dans `app.py` (le fork est le main, on s'y greffe) :
+- **B-1** : le changement de layout re-rend la carte LAYOUT des écrans
+  (`_refresh_layout_lists` appelle `_render_layout_main`).
+- **B-2** : le n° d'écran d'un appareil est éditable (QSpinBox dans les listes
+  connecté + connu) ; `/api/deck` expose `your_num` ; la page web sélectionne
+  l'écran dont le numéro correspond.
+- **B-4** : nom d'appareil éditable (QLineEdit connecté + connu) avec
+  `set_device_name` + notification tray.
+- **B-6** : rafraîchissement des appareils à 700 ms + `geometryChanged` de
+  chaque écran → `refresh_devices`.
+- **B-7** : chaque écran physique du PC est un appareil distinct
+  (`ip: local-N`, `local: True`) via `QGuiApplication.screens()`.
+- **B-8** : label « ✓ connu » + bouton d'enregistrement désactivé pour les
+  appareils déjà connus.
+- **B-9/B-10** : fenêtres agrandies (menu 700×900, designers 980×680) ;
+  liste des panneaux par écran en plusieurs lignes via `_flow_rows`
+  (le FlowLayout custom segfaultait dans ce build PySide6 → abandonné).
+- **B-12** : `resizeEvent` de l'éditeur layout → `_render_preview(autofit)`.
+- **B-13** : `_bande()` / `_rect()` restaurés → « + écran » et « + rectangle »
+  fonctionnent de nouveau.
+- **B-14/B-15** : duplication de rectangle répétable ; un n° d'écran inexistant
+  dans la liste crée l'écran au lieu d'orpheliner le rectangle.
+- **B-17** : les libellés des cellules suivent la taille (`_scale_fonts`,
+  `_lbl_fs`, branché sur le zoom).
+- UI (U-1/U-2, première passe) : `RadialGauge` (arc 270° + knob + texte),
+  encarts de valeur grand chiffre + barre optionnelle, voyants en ring
+  radial-gradient, `_fmt()` val/valmax/pct ; côté web : jauges radiales SVG,
+  ring, bigval, auto-calibration de police.
+- `tests/test_app.py` : check « appareils mock » ≥ 2 + check « écrans
+  physiques PC distincts (B-7) ».
+
+## F.4.2 — harnais de validation instrumenté (8 déc.)
+
+- `tests/validate_ui.py` : parcourt chaque surface (page principale,
+  paramètres, designer layout, designer panneaux, designer éléments, page web)
+  et actionne chaque contrôle (clic, combo, spin, saisie, case, swipe,
+  flèches de bande) avec capture AVANT / APRÈS et validation du résultat
+  attendu ; dialogs modaux fermés par le bouton principal ; sauvegarde et
+  restauration de `layouts/ panels/ elements/ config.json` autour du run.
+- Sortie : `docs-fork/RAPPORT-VALIDATION.md` + `.html` (tableau surface /
+  contrôle / action / attendu / résultat + captures avant-après).
+- Run final : **40 interactions, 0 échec, 2 avertissements** (les deux boutons
+  « dossier » ouvrent l'explorateur système, hors harness).
+- Exe onedir rebuildé et validé en réel : fenêtre « StarCommand Fork ● ACTIF
+  V 1.0.0 », carte LAYOUT peuplée (B-1), `/api/deck` 41 canaux + 3 écrans,
+  `/api/action` OK. Captures 01…07 + validation/ relues.

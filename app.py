@@ -26,7 +26,7 @@ import qrcode
 
 import bridge as bridge_mod
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QSize, Qt, QTimer, QUrl
-from PySide6.QtGui import QDesktopServices, QIcon, QImage, QPixmap, QIntValidator
+from PySide6.QtGui import QDesktopServices, QIcon, QImage, QPixmap, QIntValidator, QGuiApplication
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import (
     QApplication,
@@ -53,6 +53,7 @@ from PySide6.QtWidgets import (
     QSlider,
     QSplitter,
 )
+
 
 # Fork autonome du mock-up (voir docs-fork/JOURNAL.md) : identité séparée pour
 # pouvoir tourner en parallèle de l'original (mutex, serveur local, port).
@@ -245,6 +246,16 @@ def set_action_hook(fn):
     """Permet à l'UI (tray/fenêtre) de recevoir les actions du deck web."""
     global _ACTION_HOOK
     _ACTION_HOOK = fn
+
+
+def _bande(position="haut", fleches="extrémités", onglets_nom=True, couleur="#35e0c8") -> dict:
+    return {"position": position, "fleches": fleches,
+            "onglets_nom": onglets_nom, "couleur": couleur}
+
+
+def _rect(x, y, pouce, ratio, orientation, num_ecran, nom) -> dict:
+    return {"x": x, "y": y, "pouce": pouce, "ratio": ratio,
+            "orientation": orientation, "num_ecran": num_ecran, "nom": nom}
 
 
 def resolve_element(e: dict) -> dict:
@@ -460,11 +471,29 @@ def start_connection_server(port: int = PORT):
     return server
 
 
+def stop_connection_server(server=None) -> None:
+    """Arrête le serveur HTTP de connexion (harnais de validation)."""
+    if server is not None:
+        try:
+            server.shutdown()
+            server.server_close()
+        except Exception:
+            pass
+
+
 def connected_devices() -> list:
     now = time.time()
-    return [
+    items = [
         {"ip": k, **v} for k, v in DEVICES.items() if now - v["last_seen"] < DEVICE_TTL
     ]
+    # B-7 : chaque écran physique du PC est un appareil distinct
+    if QGuiApplication.instance() is not None:
+        for i, s in enumerate(QGuiApplication.screens()):
+            geo = s.geometry()
+            items.append({"ip": f"local-{i}", "nom": f"Écran PC {i + 1}",
+                          "w": geo.width(), "h": geo.height(),
+                          "o": "landscape", "local": True, "last_seen": now})
+    return items
 
 
 def make_qr_pixmap(url: str, size: int = 168) -> QPixmap:
@@ -547,8 +576,8 @@ class MainWindow(QMainWindow):
         self.ctrl = controller
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(QIcon(str(assets_dir() / "icon_window.png")))
-        self.resize(520, 700)
-        self.setMinimumSize(460, 560)
+        self.resize(700, 900)
+        self.setMinimumSize(620, 700)
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -702,7 +731,7 @@ class MainWindow(QMainWindow):
         for d in devs:
             row_w = QWidget()
             row = QHBoxLayout(row_w)
-            row.setContentsMargins(0, 0, 0, 0)
+            row.setContentsMargins(0, 0, 8, 0)
             row.setSpacing(8)
             known = next((k for k in KNOWN_DEVICES if k["ip"] == d["ip"]), None)
             spin = QSpinBox()
@@ -712,10 +741,13 @@ class MainWindow(QMainWindow):
             spin.setToolTip("Numéro d'écran (éditable) : quel écran du layout cet appareil affiche")
             spin.valueChanged.connect(lambda v, ip=d["ip"]: self.set_device_num(ip, v))
             row.addWidget(spin)
-            nom = QLabel(known["nom"] if known else (d.get("nom") or d["ip"]))
-            nom.setObjectName("dev")
-            nom.setMinimumWidth(90)
-            row.addWidget(nom, 1)
+            nom_edit = QLineEdit(known["nom"] if known else (d.get("nom") or d["ip"]))
+            nom_edit.setObjectName("dev")
+            nom_edit.setMinimumWidth(90)
+            nom_edit.setToolTip("Nom de l'appareil (éditable)")
+            nom_edit.editingFinished.connect(
+                lambda le=nom_edit, ip=d["ip"]: self.set_device_name(ip, le.text()))
+            row.addWidget(nom_edit, 1)
             info_txt = f"{d['w']}×{d['h']} · {d['o']}"
             if d.get("pouce"):
                 info_txt += f" · {d['pouce']}"
@@ -728,10 +760,30 @@ class MainWindow(QMainWindow):
             btn_save_dev.setIconSize(QSize(18, 18))
             btn_save_dev.setFixedWidth(36)
             btn_save_dev.setToolTip("Enregistrer l'appareil dans les appareils connus")
-            btn_save_dev.clicked.connect(lambda _=False, d=d: self._save_device(d))
+            if known:
+                ok = QLabel("✓ connu")
+                ok.setObjectName("dev")
+                ok.setStyleSheet("color:#50dc82;")
+                row.addWidget(ok)
+                btn_save_dev.setEnabled(False)
+            else:
+                btn_save_dev.clicked.connect(lambda _=False, d=d: self._save_device(d))
             row.addWidget(btn_save_dev)
             self.dev_container.addWidget(row_w)
         self.dev_container.addStretch(1)
+
+    def set_device_name(self, ip: str, name: str) -> None:
+        """Renomme un appareil connecté ou connu (B-4)."""
+        name = name.strip() or ip
+        d = DEVICES.get(ip)
+        if d is not None:
+            d["nom"] = name
+        k = next((k for k in KNOWN_DEVICES if k["ip"] == ip), None)
+        if k is not None:
+            k["nom"] = name
+        self.refresh_devices()
+        self._render_known_devices()
+        self.ctrl.notify(f"Appareil {ip} renommé « {name} ».")
 
     def set_device_num(self, ip: str, num: int) -> None:
         """Change le n° d'écran d'un appareil : l'appareil affiche aussitôt
@@ -919,7 +971,7 @@ class MainWindow(QMainWindow):
         for d in KNOWN_DEVICES:
             row_w = QWidget()
             row = QHBoxLayout(row_w)
-            row.setContentsMargins(0, 0, 0, 0)
+            row.setContentsMargins(0, 0, 8, 0)
             row.setSpacing(10)
             spin = QSpinBox()
             spin.setRange(0, 99)
@@ -929,10 +981,13 @@ class MainWindow(QMainWindow):
             spin.valueChanged.connect(
                 lambda v, ip=d["ip"]: self.set_device_num(ip, v))
             row.addWidget(spin)
-            nom = QLabel(d["nom"])
-            nom.setObjectName("dev")
-            nom.setMinimumWidth(90)
-            row.addWidget(nom, 1)
+            nom_edit = QLineEdit(d["nom"])
+            nom_edit.setObjectName("dev")
+            nom_edit.setMinimumWidth(90)
+            nom_edit.setToolTip("Nom de l'appareil connu (éditable)")
+            nom_edit.editingFinished.connect(
+                lambda le=nom_edit, ip=d["ip"]: self.set_device_name(ip, le.text()))
+            row.addWidget(nom_edit, 1)
             fmt = QLabel(d["format"])
             fmt.setObjectName("dev")
             fmt.setFixedWidth(70)
@@ -989,6 +1044,37 @@ class MainWindow(QMainWindow):
             self.btn_settings.setText("")
             self.btn_settings.setIcon(QIcon(str(assets_dir() / "icon_gear.png")))
             self.btn_settings.setToolTip("Paramètres")
+    @staticmethod
+    def _flow_rows(widgets: list, max_width: int) -> QVBoxLayout:
+        """Répartit des widgets en plusieurs lignes quand la largeur manque
+        (B-10 : liste de panneaux illisible au-delà de 3 par écran)."""
+        rows: list = []
+        cur: list = []
+        cur_w = 0
+        for wgt in widgets:
+            wgt.setObjectName("panel")
+            cw = wgt.sizeHint().width()
+            if cur and cur_w + cw > max_width:
+                rows.append(cur)
+                cur = []
+                cur_w = 0
+            cur.append(wgt)
+            cur_w += cw + 6
+        if cur:
+            rows.append(cur)
+        lay = QVBoxLayout()
+        lay.setContentsMargins(14, 0, 0, 0)
+        lay.setSpacing(2)
+        for r in rows:
+            hl = QHBoxLayout()
+            hl.setContentsMargins(0, 0, 0, 0)
+            hl.setSpacing(6)
+            for c in r:
+                hl.addWidget(c)
+            hl.addStretch(1)
+            lay.addLayout(hl)
+        return lay
+
     def _render_layout_main(self, *args) -> None:
         """Rend la carte LAYOUT (n° -> nom écran -> panneaux)."""
         _clear_layout(self.layout_container)
@@ -1011,14 +1097,8 @@ class MainWindow(QMainWindow):
             head.addWidget(lbl)
             head.addStretch(1)
             row.addLayout(head)
-            chips = QHBoxLayout()
-            chips.setContentsMargins(14, 0, 0, 0)
-            chips.setSpacing(6)
-            for p in ecran["panneaux"]:
-                chip = QLabel(f" {p} ")
-                chip.setObjectName("panel")
-                chips.addWidget(chip)
-            chips.addStretch(1)
+            chips = self._flow_rows(
+                [QLabel(f" {p} ") for p in ecran["panneaux"]], 300)
             row.addLayout(chips)
             self.layout_container.addWidget(row_w)
 
@@ -1152,11 +1232,12 @@ class PanelGridWidget(QWidget):
 
     def __init__(self, panel: dict, cell: int = 46, parent=None, fit: bool = False,
                  max_cell: int = 0, telemetry: dict | None = None,
-                 on_action=None):
+                 on_action=None, fscale: float = 1.0):
         super().__init__(parent)
         self._cell = max(10, int(cell))
         self._max_cell = max(0, int(max_cell))
         self._fit = fit
+        self._fscale = max(0.3, float(fscale))
         self._items: list = []
         self._telemetry = telemetry or {}
         self._on_action = on_action
@@ -1189,6 +1270,11 @@ class PanelGridWidget(QWidget):
                 self._on_action(e, value)
             except Exception:
                 pass
+
+    def _lbl_fs(self, base: int = 10) -> int:
+        """Taille de police des libellés, mise à l'échelle du zoom de la
+        preview (B-17 : les textes suivent le rectangle, pas la page)."""
+        return max(7, int(base * self._fscale))
 
     @staticmethod
     def _ring_style(color: str, on: bool) -> str:
@@ -1317,7 +1403,7 @@ class PanelGridWidget(QWidget):
             lay.setContentsMargins(6, 4, 6, 4)
             lay.setSpacing(2)
             lbl = QLabel(nom)
-            lbl.setStyleSheet("color:#7fd6c4; font-size:10px; font-weight:700;")
+            lbl.setStyleSheet(f"color:#7fd6c4; font-size:{self._lbl_fs()}px; font-weight:700;")
             lay.addWidget(lbl)
             bar = QProgressBar()
             bar.setValue(int(self._tel(e) or 0))
@@ -1345,7 +1431,7 @@ class PanelGridWidget(QWidget):
             lay.setContentsMargins(4, 2, 4, 2)
             lay.setSpacing(1)
             lbl = QLabel(nom)
-            lbl.setStyleSheet(f"color:{color}; font-size:10px; font-weight:700;")
+            lbl.setStyleSheet(f"color:{color}; font-size:{self._lbl_fs()}px; font-weight:700;")
             lbl.setAlignment(Qt.AlignCenter)
             lbl.setWordWrap(True)
             lay.addWidget(lbl)
@@ -1371,7 +1457,7 @@ class PanelGridWidget(QWidget):
             lay.setContentsMargins(6, 4, 6, 4)
             lay.setSpacing(2)
             lbl = QLabel(nom)
-            lbl.setStyleSheet("color:#7fd6c4; font-size:10px; font-weight:700;")
+            lbl.setStyleSheet(f"color:#7fd6c4; font-size:{self._lbl_fs()}px; font-weight:700;")
             lay.addWidget(lbl)
             led = QLabel("")
             led.setFixedSize(18, 18)
@@ -1387,7 +1473,7 @@ class PanelGridWidget(QWidget):
             lay.setContentsMargins(6, 4, 6, 4)
             lay.setSpacing(2)
             lbl = QLabel(nom)
-            lbl.setStyleSheet(f"color:{color}; font-size:10px; font-weight:700;")
+            lbl.setStyleSheet(f"color:{color}; font-size:{self._lbl_fs()}px; font-weight:700;")
             lay.addWidget(lbl)
             s = QSlider(Qt.Horizontal)
             s.setRange(int(e.get("props", {}).get("min", 0)),
@@ -1545,6 +1631,7 @@ class ScreenRect(QFrame):
                  if e.get("fonction")]
         grid = PanelGridWidget(
             panel, cell=15, fit=True,
+            fscale=self._zoom,
             telemetry=BRIDGE.telemetry_for(chans),
             on_action=(lambda ee, v, p=p: self._on_action(p, ee, v))
             if self._on_action else None)
@@ -2181,9 +2268,16 @@ class LayoutDesignerWindow(QMainWindow):
                 return
         elif key == "num_ecran":
             try:
-                rects[i]["num_ecran"] = int(val)
+                num = int(val)
             except Exception:
                 return
+            rects[i]["num_ecran"] = num
+            # B-15 : un numéro absent de la liste crée l'écran au lieu de
+            # laisser le rectangle orphelin (perçu comme « supprimé »).
+            ecrans = self._screens()
+            if not any(e.get("num") == num for e in ecrans):
+                ecrans.append({"num": num, "nom": f"Écran {num}",
+                               "bande": _bande(), "panneaux": []})
         else:
             rects[i][key] = val
         self._render_preview()
@@ -2198,6 +2292,12 @@ class LayoutDesignerWindow(QMainWindow):
         """Recadrer : ajuste la vue (zoom + pan) sur tous les rectangles,
         sans les déplacer (vA.0.6)."""
         self._render_preview(autofit=True)
+
+    def resizeEvent(self, event):
+        """B-12 : la mise à l'échelle suit la page (plein écran, fenêtre)."""
+        super().resizeEvent(event)
+        if getattr(self, "_rects", None) and self._rects():
+            self._render_preview(autofit=True)
 
     def _update_rect_highlight(self):
         """Met en surbrillance le rectangle dont le menu de réglage est actif (vA.0.7)."""
@@ -2701,8 +2801,8 @@ class ElementDesignerWindow(QMainWindow):
         self.ctrl = controller
         self.setWindowTitle(f"{APP_NAME} — Designer d'éléments")
         self.setWindowIcon(QIcon(str(assets_dir() / "icon_window.png")))
-        self.resize(860, 600)
-        self.setMinimumSize(700, 480)
+        self.resize(980, 680)
+        self.setMinimumSize(860, 560)
         self._elem_name = list(ELEMENTS.keys())[0]
         self._build_ui()
 
@@ -2970,10 +3070,13 @@ class Controller:
         # actions envoyées depuis la page compagnon (web / 2e écran)
         set_action_hook(self._on_deck_action)
 
-        # rafraîchir la liste des appareils connectés périodiquement
+        # rafraîchir la liste des appareils connectés périodiquement (B-6)
         self._timer = QTimer(self.qapp)
         self._timer.timeout.connect(self.window.refresh_devices)
-        self._timer.start(2000)
+        self._timer.start(700)
+        # B-6/B-7 : redimensionner un écran PC met les listes à jour aussitôt
+        for s in QGuiApplication.screens():
+            s.geometryChanged.connect(lambda *a: self.window.refresh_devices())
         # démarrage : page ou minimisé
         if self.cfg.get("start_minimized", False):
             self.window.hide()

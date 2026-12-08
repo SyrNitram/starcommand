@@ -94,7 +94,10 @@ def main() -> int:
           f"{list(sca.LAYOUTS)}")
     check("panneaux chargés depuis le disque", len(sca.PANELS) > 0)
     devs = sca.connected_devices()
-    check("appareils mock détectés", len(devs) == 2, str(devs))
+    check("appareils mock détectés", len(devs) >= 2 and
+          any(d["ip"] == "192.168.1.50" for d in devs), str(devs))
+    check("écrans physiques PC distincts (B-7)",
+          any(d.get("local") for d in devs), str(devs))
     if "--shots" in sys.argv:
         shot(win, "01_main.png")
         win._toggle_settings()
