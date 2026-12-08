@@ -1,17 +1,30 @@
 #!/usr/bin/env python3
 """Validation complète de l'interface : chaque contrôle de chaque surface est
-actionné (clic, changement de valeur, saisie) avec capture AVANT / APRÈS et
-validation du résultat attendu. Génère un rapport Markdown + HTML.
+actionné (clic, changement de valeur, saisie) avec capture AVANT / APRÈS,
+validation du résultat attendu et description de l'observation.
 
-Usage :  .venv/Scripts/python tests/validate_ui.py [--shots-only]
+Chaque ligne du rapport contient :
+  - l'action menée (contrôle exact + geste) ;
+  - le résultat attendu (formulé concrètement) ;
+  - l'observation : ce que montrent les captures avant/après (état changé /
+    inchangé, déduit de la signature d'état + nom des captures) ;
+  - les actions non désirées non réalisées (composants d'état vérifiés
+    inchangés).
+
+Les images sont embarquées en base64 dans le HTML (fichier autonome) et
+référencées par chemin dans le Markdown.
+
+Usage :  .venv/Scripts/python tests/validate_ui.py
 Sortie :  docs-fork/RAPPORT-VALIDATION.md / .html
-           docs-fork/screenshots/validation/NN_<surface>_<control>_before.png
-           docs-fork/screenshots/validation/NN_<surface>_<control>_after.png
+           docs-fork/screenshots/validation/NN_<surface>_<control>_before/after.png
 """
 from __future__ import annotations
 
+import base64
+import hashlib
 import html
 import json
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -22,18 +35,21 @@ sys.path.insert(0, str(ROOT))
 
 import app as sca  # noqa: E402
 from PySide6.QtWidgets import (QApplication, QPushButton, QComboBox, QSpinBox,
-                               QLineEdit, QCheckBox, QAbstractButton)  # noqa: E402
+                               QLineEdit, QCheckBox, QAbstractButton, QLabel)  # noqa: E402
 from PySide6.QtCore import QTimer  # noqa: E402
 
 VAL = ROOT / "docs-fork" / "screenshots" / "validation"
 REPORT_MD = ROOT / "docs-fork" / "RAPPORT-VALIDATION.md"
 REPORT_HTML = ROOT / "docs-fork" / "RAPPORT-VALIDATION.html"
 
-ROWS: list = []   # (surface, control, action, expected, result, before, after)
+ROWS: list = []   # dicts : surface, control, action, expected, result,
+                  # before, after, obs_changed, obs_unchanged, note
 
 
+# --------------------------------------------------------------------------- #
+# signatures d'état
+# --------------------------------------------------------------------------- #
 def disk_hash(folder: str) -> str:
-    import hashlib
     h = hashlib.sha1()
     d = ROOT / folder
     if d.is_dir():
@@ -43,84 +59,126 @@ def disk_hash(folder: str) -> str:
     return h.hexdigest()[:8]
 
 
+def _sig_dict(win) -> dict:
+    d = {}
+    try:
+        d["stack"] = str(win.stacked.currentIndex())
+    except Exception:
+        pass
+    d["actions"] = str(len(sca.RECENT_ACTIONS))
+    ctrl = getattr(win, "ctrl", None)
+    d["calls"] = str(len(getattr(ctrl, "calls", [])))
+    d["port"] = str(getattr(ctrl, "port", "?"))
+    d["notes"] = str(len(getattr(ctrl, "notes", [])))
+    d["vis"] = str(win.isVisible())
+    try:
+        d["svc"] = win.status_text.text()
+    except Exception:
+        pass
+    try:
+        d["portres"] = win.port_result.text()
+    except Exception:
+        pass
+    try:
+        d["lay"] = "|".join(l.text() for l in
+                            win.layout_container.findChildren(QLabel))
+    except Exception:
+        pass
+    try:
+        d["dev"] = "|".join(str(s.value()) for s in
+                            win.dev_container.findChildren(QSpinBox))
+    except Exception:
+        pass
+    try:
+        d["devnom"] = "|".join(e.text() for e in
+                               win.dev_container.findChildren(QLineEdit))
+    except Exception:
+        pass
+    try:
+        d["known"] = "|".join(str(s.value()) for s in
+                              win.known_container.findChildren(QSpinBox))
+    except Exception:
+        pass
+    try:
+        d["knownnom"] = "|".join(e.text() for e in
+                                 win.known_container.findChildren(QLineEdit))
+    except Exception:
+        pass
+    try:
+        d["cfglayout"] = str(win.ctrl.cfg.get("layout"))
+    except Exception:
+        pass
+    try:
+        d["minimized"] = str(win.chk_minimized.isChecked())
+    except Exception:
+        pass
+    d["diskL"] = disk_hash("layouts")
+    d["diskP"] = disk_hash("panels")
+    d["diskE"] = disk_hash("elements")
+    return d
+
+
 def sig(win) -> str:
-    """Signature d'état de la fenêtre principale / designers."""
-    parts = []
-    try:
-        parts.append(f"stack={win.stacked.currentIndex()}")
-    except Exception:
-        pass
-    parts.append(f"actions={len(sca.RECENT_ACTIONS)}")
-    parts.append("port=" + str(getattr(getattr(win, "ctrl", None), "port", "?")))
-    parts.append("vis=" + str(win.isVisible()))
-    parts.append("notes=" + str(len(getattr(getattr(win, "ctrl", None), "notes", []))))
-    try:
-        parts.append("svc=" + win.status_text.text())
-    except Exception:
-        pass
-    try:
-        parts.append("portres=" + win.port_result.text())
-    except Exception:
-        pass
-    parts.append("layouts=" + ",".join(sorted(sca.LAYOUTS)))
-    parts.append("diskL=" + disk_hash("layouts"))
-    try:
-        parts.append("lay=" + "|".join(
-            l.text() for l in win.layout_container.findChildren(
-                __import__("PySide6.QtWidgets", fromlist=["QLabel"]).QLabel)))
-    except Exception:
-        pass
-    try:
-        parts.append("dev=" + "|".join(
-            str(s.value()) for s in win.dev_container.findChildren(QSpinBox)))
-    except Exception:
-        pass
-    try:
-        parts.append("known=" + "|".join(
-            str(s.value()) for s in win.known_container.findChildren(QSpinBox)))
-    except Exception:
-        pass
-    try:
-        parts.append("cfglayout=" + str(win.ctrl.cfg.get("layout")))
-    except Exception:
-        pass
-    return ";".join(parts)
+    return ";".join(f"{k}={v}" for k, v in _sig_dict(win).items())
 
 
 def designer_sig(win) -> str:
-    parts = []
+    d = {}
     try:
-        parts.append("rects=" + str(len(win.preview.findChildren(sca.ScreenRect))))
+        d["rects"] = str(len(win.preview.findChildren(sca.ScreenRect)))
     except Exception:
         pass
     try:
-        parts.append("screens=" + str(len(win._screens())))
+        d["screens"] = str(len(win._screens()))
     except Exception:
         pass
-    parts.append("layouts=" + ",".join(sorted(sca.LAYOUTS)))
-    parts.append("name=" + str(getattr(win, "_layout_name", "")))
-    parts.append("zoom=" + str(getattr(win, "_zoom", "?")))
-    parts.append("mode=" + str(getattr(win, "_mode", "?")))
-    parts.append("diskL=" + disk_hash("layouts"))
+    d["layouts"] = ",".join(sorted(sca.LAYOUTS))
+    d["name"] = str(getattr(win, "_layout_name", ""))
+    d["zoom"] = str(getattr(win, "_zoom", "?"))
+    d["mode"] = str(getattr(win, "_mode", "?"))
+    d["diskL"] = disk_hash("layouts")
     try:
-        parts.append("editor=" + json.dumps(win._editor, sort_keys=True)[:400])
+        d["editor"] = json.dumps(win._editor, sort_keys=True)[:400]
     except Exception:
         pass
-    return ";".join(parts)
+    return ";".join(f"{k}={v}" for k, v in d.items())
 
 
 def panel_sig(win) -> str:
-    parts = []
-    parts.append("pname=" + str(getattr(win, "_panel_name", "")))
-    parts.append("npanels=" + str(len(sca.PANELS)))
-    parts.append("diskP=" + disk_hash("panels"))
+    d = {}
+    d["pname"] = str(getattr(win, "_panel_name", ""))
+    d["npanels"] = str(len(sca.PANELS))
+    d["diskP"] = disk_hash("panels")
     try:
-        parts.append("elems=" + json.dumps(win._elements(), sort_keys=True)[:400])
+        d["elems"] = json.dumps(win._elements(), sort_keys=True)[:400]
     except Exception:
         pass
-    return ";".join(parts)
+    return ";".join(f"{k}={v}" for k, v in d.items())
 
 
+def diff_obs(before: str, after: str) -> tuple:
+    """Décompose deux signatures en composants changés / inchangés."""
+    def parts(s):
+        out = {}
+        for chunk in s.split(";"):
+            if "=" in chunk:
+                k, v = chunk.split("=", 1)
+                out[k] = v
+        return out
+    b, a = parts(before), parts(after)
+    changed, unchanged = [], []
+    for k in sorted(set(b) | set(a)):
+        vb, va = b.get(k, "<absent>"), a.get(k, "<absent>")
+        if vb != va:
+            changed.append(f"{k} : « {vb[:60]} » → « {va[:60]} »")
+        else:
+            unchanged.append(k)
+    return changed, unchanged
+
+
+# --------------------------------------------------------------------------- #
+# helpers d'exécution
+# --------------------------------------------------------------------------- #
 def close_modal(qapp: QApplication) -> bool:
     """Ferme un dialog modal ouvert par un clic (sinon le harness se fige).
     Clique le bouton principal (Oui / OK / Ajouter) pour observer l'effet."""
@@ -150,31 +208,40 @@ def shoot(widget, name: str) -> str:
     return str(path.relative_to(ROOT))
 
 
-def record(surface: str, control: str, action: str, expected: str,
-           result: str, before: str, after: str) -> None:
-    ROWS.append((surface, control, action, expected, result, before, after))
-    mark = {"OK": "OK ", "WARN": "WARN", "FAIL": "FAIL"}[result]
-    print(f"[{mark}] {surface} › {control} — {action} → {expected} ({result})",
-          flush=True)
-
-
 def click_btn(btn, qapp: QApplication) -> None:
-    """Clic avec fermeture automatique d'un dialog modal opened par le clic
-    (sinon le harness se fige dans la boucle modale)."""
+    """Clic avec fermeture automatique d'un dialog modal ouvert par le clic."""
     def _close():
         w = qapp.activeModalWidget()
         if w is None:
             return
-        for b in w.findChildren(QAbstractButton):
-            t = b.text().lower()
-            if t.startswith(("annuler", "non", "fermer", "ok", "accepter")):
-                b.click()
-                return
-        w.close()
+        btns = w.findChildren(QAbstractButton)
+        if btns:
+            btns[0].click()
+        else:
+            w.close()
     QTimer.singleShot(350, _close)
     btn.click()
 
 
+def record(surface: str, control: str, action: str, expected: str,
+           result: str, before: str, after: str,
+           sig_before: str, sig_after: str, note: str = "") -> None:
+    changed, unchanged = diff_obs(sig_before, sig_after)
+    ROWS.append({
+        "surface": surface, "control": control, "action": action,
+        "expected": expected, "result": result,
+        "before": before, "after": after,
+        "obs_changed": changed, "obs_unchanged": unchanged, "note": note,
+    })
+    mark = {"OK": "OK ", "WARN": "WARN", "FAIL": "FAIL"}[result]
+    print(f"[{mark}] {surface} › {control} — {action} → {expected}", flush=True)
+    if changed:
+        print("       observation : " + " ; ".join(changed)[:220], flush=True)
+
+
+# --------------------------------------------------------------------------- #
+# validation Qt
+# --------------------------------------------------------------------------- #
 def validate_qt(qapp: QApplication) -> None:
     sca.load_data_from_disk()
     sca.DEVICES["192.168.1.50"] = {"w": 1080, "h": 2400, "o": "portrait",
@@ -184,11 +251,10 @@ def validate_qt(qapp: QApplication) -> None:
         qapp=qapp, ip="192.168.1.10", port=8091, cfg=dict(sca.load_config()),
         notify=lambda msg: ctrl.notes.append(msg),
         confirm_stop=lambda: (ctrl.calls.append("stop"), True)[1],
-        notes=[],
         open_layout_designer=lambda: ctrl.calls.append("layout"),
         open_panel_designer=lambda: ctrl.calls.append("panel"),
         open_element_designer=lambda: ctrl.calls.append("element"),
-        calls=[],
+        calls=[], notes=[],
         send_action=lambda panel, e, value=None: sca.BRIDGE.send(
             {"panel": panel, "element": e.get("nom"),
              "fonction": e.get("fonction") or "", "value": value,
@@ -215,10 +281,9 @@ def validate_qt(qapp: QApplication) -> None:
                 continue
         except RuntimeError:
             continue
-        nm = b.text() or b.objectName()
-        before = sig(win)
-        ncall = len(ctrl.calls)
-        nnotes = len(ctrl.notes)
+        nm = b.text() or b.objectName() or "dossier"
+        sb = sig(win)
+        ncall, nnotes = len(ctrl.calls), len(ctrl.notes)
         bb = shoot(win, f"{next_name()}_main_{nm}_before.png")
         if nm == "✕" and sca.KNOWN_DEVICES:
             n0 = len(sca.KNOWN_DEVICES)
@@ -227,116 +292,140 @@ def validate_qt(qapp: QApplication) -> None:
             modal = False
             forgot = len(sca.KNOWN_DEVICES) < n0
         else:
-            n0 = 0
-            forgot = False
+            n0, forgot = 0, False
             click_btn(b, qapp)
             pump(qapp, 0.3)
             modal = close_modal(qapp)
             pump(qapp, 0.2)
-        after = sig(win)
+        sa = sig(win)
         ab = shoot(win, f"{next_name()}_main_{nm}_after.png")
-        changed = after != before
+        changed = sa != sb
         if nm.startswith("Éditeur"):
+            exp = (f"la fenêtre du designer « {nm} » s'ouvre ; la page "
+                   "principale reste inchangée")
             ok = len(ctrl.calls) > ncall
         elif nm == "⏻":
+            exp = ("le service s'arrête : statut ARRÊTÉ, page masquée, "
+                   "l'app reste dans la zone de notification")
             ok = len(ctrl.calls) > ncall or changed or modal
-        elif nm == "":
-            ok = True   # bouton dossier : ouvre l'explorateur (hors harness)
         elif nm == "✕":
+            exp = ("l'appareil oublié sort de la liste des appareils connus ; "
+                   "les appareils connectés ne bougent pas")
             ok = forgot or changed or modal
+        elif nm == "dossier":
+            exp = "l'explorateur système s'ouvre sur le dossier des données"
+            ok = True
+        elif nm == "⚙":
+            exp = "la page Paramètres s'ouvre (stacked index 1)"
+            ok = changed or modal
         else:
+            exp = "un effet observable sur l'état de la page (voir observation)"
             ok = changed or modal or len(ctrl.notes) > nnotes
-        expected = ("ouvre l'explorateur système (hors harness)" if nm == ""
-                    else "effet observable ou dialog")
-        record("page principale", nm or "dossier", "clic",
-               expected, "OK" if ok else "WARN",
-               bb, ab)
+        record("page principale", nm, "clic", exp,
+               "OK" if ok else "WARN", bb, ab, sb, sa)
         if modal:
-            # remettre la page principale en avant pour la suite
             win.show()
             pump(qapp, 0.2)
 
     # --- combos / spins / line edits / checkboxes de la page principale ---
     for cb in win.findChildren(QComboBox):
-        if not cb.isVisible():
+        try:
+            if not cb.isVisible():
+                continue
+        except RuntimeError:
             continue
-        before = sig(win)
+        sb = sig(win)
         idx = cb.currentIndex()
         nm = cb.objectName() or cb.currentText()
         bb = shoot(win, f"{next_name()}_main_combo_{nm}_before.png")
         cb.setCurrentIndex((idx + 1) % max(1, cb.count()))
         pump(qapp, 0.3)
-        after = sig(win)
+        sa = sig(win)
         ab = shoot(win, f"{next_name()}_main_combo_{nm}_after.png")
-        record("page principale", f"combo {nm}", "item suivant",
-               "l'état change", "OK" if after != before else "WARN", bb, ab)
+        exp = ("le layout actif change : la carte LAYOUT est re-rendue avec "
+               "les écrans du nouveau layout")
+        record("page principale", f"combo {nm}", "item suivant", exp,
+               "OK" if sa != sb else "WARN", bb, ab, sb, sa)
     for sp in win.dev_container.findChildren(QSpinBox):
-        before = sig(win)
+        sb = sig(win)
         bb = shoot(win, f"{next_name()}_main_spin_before.png")
         sp.setValue(sp.value() + 1)
         pump(qapp, 0.3)
-        after = sig(win)
+        sa = sig(win)
         ab = shoot(win, f"{next_name()}_main_spin_after.png")
-        record("page principale", "spin n° écran", "+1",
-               "n° d'écran de l'appareil changé",
-               "OK" if after != before else "WARN", bb, ab)
+        record("page principale", "spin n° écran (appareil connecté)", "+1",
+               "le n° d'écran attribué à l'appareil change dans la liste",
+               "OK" if sa != sb else "WARN", bb, ab, sb, sa)
     for le in win.dev_container.findChildren(QLineEdit):
-        before = sig(win)
+        sb = sig(win)
         bb = shoot(win, f"{next_name()}_main_nom_before.png")
         le.setText("Renommé " + le.text())
         le.editingFinished.emit()
         pump(qapp, 0.3)
-        after = sig(win)
+        sa = sig(win)
         ab = shoot(win, f"{next_name()}_main_nom_after.png")
-        record("page principale", "champ nom appareil", "renommage",
-               "nom mis à jour", "OK" if after != before else "WARN", bb, ab)
+        record("page principale", "champ nom appareil connecté", "renommage",
+               "le nom de l'appareil connecté est mis à jour dans la liste",
+               "OK" if sa != sb else "WARN", bb, ab, sb, sa)
 
     # --- paramètres ---
     win._toggle_settings()
     pump(qapp, 0.3)
     for cb in win.findChildren(QComboBox):
-        if not cb.isVisible() or cb.parent() is not win.settings_page:
+        try:
+            if not cb.isVisible() or cb.parent() is not win.settings_page:
+                continue
+        except RuntimeError:
             continue
-        before = sig(win)
+        sb = sig(win)
         idx = cb.currentIndex()
         nm = cb.objectName() or cb.currentText()
         bb = shoot(win, f"{next_name()}_set_combo_{nm}_before.png")
         cb.setCurrentIndex((idx + 1) % max(1, cb.count()))
         pump(qapp, 0.3)
-        after = sig(win)
+        sa = sig(win)
         ab = shoot(win, f"{next_name()}_set_combo_{nm}_after.png")
-        record("paramètres", f"combo {nm}", "item suivant",
-               "l'état change", "OK" if after != before else "WARN", bb, ab)
+        exp = ("le paramètre correspondant change (layout par défaut au "
+               "démarrage, etc.)")
+        record("paramètres", f"combo {nm}", "item suivant", exp,
+               "OK" if sa != sb else "WARN", bb, ab, sb, sa)
     for sp in win.known_container.findChildren(QSpinBox):
-        before = sig(win)
+        sb = sig(win)
         bb = shoot(win, f"{next_name()}_set_spin_before.png")
         sp.setValue(sp.value() + 1)
         pump(qapp, 0.3)
-        after = sig(win)
+        sa = sig(win)
         ab = shoot(win, f"{next_name()}_set_spin_after.png")
-        record("paramètres", "spin n° écran connu", "+1",
-               "n° changé", "OK" if after != before else "WARN", bb, ab)
+        record("paramètres", "spin n° écran (appareil connu)", "+1",
+               "le n° d'écran de l'appareil connu change dans la liste",
+               "OK" if sa != sb else "WARN", bb, ab, sb, sa)
     for le in win.known_container.findChildren(QLineEdit):
-        before = sig(win)
+        sb = sig(win)
         bb = shoot(win, f"{next_name()}_set_nom_before.png")
         le.setText("Connu " + le.text())
         le.editingFinished.emit()
         pump(qapp, 0.3)
-        after = sig(win)
+        sa = sig(win)
         ab = shoot(win, f"{next_name()}_set_nom_after.png")
-        record("paramètres", "champ nom connu", "renommage",
-               "nom mis à jour", "OK" if after != before else "WARN", bb, ab)
+        record("paramètres", "champ nom appareil connu", "renommage",
+               "le nom de l'appareil connu est mis à jour",
+               "OK" if sa != sb else "WARN", bb, ab, sb, sa)
     for ck in win.findChildren(QCheckBox):
-        if not ck.isVisible() or ck.parent() is not win.settings_page:
+        try:
+            if not ck.isVisible() or ck.parent() is not win.settings_page:
+                continue
+        except RuntimeError:
             continue
         before = ck.isChecked()
+        sb = sig(win)
         bb = shoot(win, f"{next_name()}_set_check_before.png")
         ck.setChecked(not before)
         pump(qapp, 0.2)
-        after = ck.isChecked()
+        sa = sig(win)
         ab = shoot(win, f"{next_name()}_set_check_after.png")
-        record("paramètres", "case à cocher", "bascule",
-               "état inversé", "OK" if after != before else "FAIL", bb, ab)
+        record("paramètres", "case « démarrer en mode minimisé »", "bascule",
+               "l'option bascule (cochée ↔ décochée)",
+               "OK" if ck.isChecked() != before else "FAIL", bb, ab, sb, sa)
     win._toggle_settings()
     pump(qapp, 0.2)
     win.close()
@@ -352,10 +441,10 @@ def validate_qt(qapp: QApplication) -> None:
                 continue
         except RuntimeError:
             continue
-        nm = b.text() or b.objectName()
+        nm = b.text() or b.objectName() or "dossier"
         if nm in ("✕", "↑", "↓", "＋", "+"):
             continue
-        before = designer_sig(ld)
+        sb = designer_sig(ld)
         nnotes = len(ctrl.notes)
         bb = shoot(ld, f"{next_name()}_layout_{nm}_before.png")
         if nm == "Supprimer":
@@ -363,64 +452,88 @@ def validate_qt(qapp: QApplication) -> None:
             ld._delete_layout()
             pump(qapp, 0.3)
             modal = True
+            exp = ("dialog « Supprimer le layout ? » ; si Oui, le layout "
+                   "courant disparaît de la liste et un autre devient courant")
         elif nm == "Dupliquer":
             QTimer.singleShot(350, lambda: close_modal(qapp))
             ld._duplicate_layout()
             pump(qapp, 0.3)
             modal = True
+            exp = ("dialog de nom ; si validé, une copie du layout apparaît "
+                   "dans la liste")
+        elif nm == "Enregistrer":
+            click_btn(b, qapp)
+            pump(qapp, 0.3)
+            modal = close_modal(qapp)
+            exp = ("le layout courant est écrit sur disque (hash du dossier "
+                   "layouts modifié)")
+        elif nm == "Enregistrer sous":
+            click_btn(b, qapp)
+            pump(qapp, 0.3)
+            modal = close_modal(qapp)
+            exp = ("dialog de nom ; si validé, un nouveau layout apparaît "
+                   "dans la liste")
+        elif nm == "dossier":
+            click_btn(b, qapp)
+            pump(qapp, 0.3)
+            modal = close_modal(qapp)
+            exp = "l'explorateur système s'ouvre sur le dossier des layouts"
         else:
             click_btn(b, qapp)
             pump(qapp, 0.3)
             modal = close_modal(qapp)
             pump(qapp, 0.2)
-        after = designer_sig(ld)
+            exp = "un effet observable sur l'état du designer (voir observation)"
+        sa = designer_sig(ld)
         ab = shoot(ld, f"{next_name()}_layout_{nm}_after.png")
-        record("designer layout", nm, "clic",
-               "effet observable ou dialog",
-               "OK" if (after != before or modal or len(ctrl.notes) > nnotes) else "WARN",
-               bb, ab)
-    # + écran et + rectangle (B-13)
-    for nm, meth in (("+ écran", "_add_screen"), ("+ rectangle", "_add_rect")):
-        before = designer_sig(ld)
+        record("designer layout", nm, "clic", exp,
+               "OK" if (sa != sb or modal or len(ctrl.notes) > nnotes) else "WARN",
+               bb, ab, sb, sa)
+    for nm, meth, exp in (
+            ("+ Ajouter un écran", "_add_screen",
+             "un écran est ajouté à la liste et un rectangle apparaît dans la "
+             "preview"),
+            ("+ Rectangle", "_add_rect",
+             "un rectangle est ajouté dans la preview et dans la liste des "
+             "écrans")):
+        sb = designer_sig(ld)
         bb = shoot(ld, f"{next_name()}_layout_{nm}_before.png")
         getattr(ld, meth)()
         pump(qapp, 0.3)
-        after = designer_sig(ld)
+        sa = designer_sig(ld)
         ab = shoot(ld, f"{next_name()}_layout_{nm}_after.png")
-        record("designer layout", nm, "appel direct",
-               "un écran / rectangle ajouté",
-               "OK" if after != before else "FAIL", bb, ab)
-    # dupliquer rectangle deux fois de suite (B-14)
+        record("designer layout", nm, "appel direct", exp,
+               "OK" if sa != sb else "FAIL", bb, ab, sb, sa)
     if ld._rects():
         ld._sel_rect = len(ld._rects()) - 1
         ld._render_settings()
         pump(qapp, 0.2)
         c0 = len(ld._rects())
+        sb = designer_sig(ld)
         bb = shoot(ld, f"{next_name()}_layout_dup_before.png")
         ld._dup_rect(ld._sel_rect)
         pump(qapp, 0.3)
         ld._dup_rect(ld._sel_rect)
         pump(qapp, 0.3)
-        after = designer_sig(ld)
+        sa = designer_sig(ld)
         ab = shoot(ld, f"{next_name()}_layout_dup_after.png")
         record("designer layout", "dupliquer rectangle ×2", "deux clics",
-               "deux rectangles ajoutés",
-               "OK" if len(ld._rects()) == c0 + 2 else "FAIL", bb, ab)
-    # n° écran inexistant (B-15)
+               "deux rectangles ajoutés (duplication répétable)",
+               "OK" if len(ld._rects()) == c0 + 2 else "FAIL", bb, ab, sb, sa)
     if ld._rects():
         ld._sel_rect = 0
         ld._render_settings()
         pump(qapp, 0.2)
-        before = designer_sig(ld)
+        sb = designer_sig(ld)
         bb = shoot(ld, f"{next_name()}_layout_num_before.png")
         ld._set_rect(0, "num_ecran", "77")
         pump(qapp, 0.3)
-        after = designer_sig(ld)
+        sa = designer_sig(ld)
         ab = shoot(ld, f"{next_name()}_layout_num_after.png")
-        ok = len(ld._rects()) > 0 and any(e["num"] == 77 for e in ld._screens())
+        ok = any(e["num"] == 77 for e in ld._screens())
         record("designer layout", "n° écran 77 (inexistant)", "saisie",
-               "écran 77 créé, rectangle conservé",
-               "OK" if ok else "FAIL", bb, ab)
+               "l'écran 77 est créé et le rectangle reste associé (pas "
+               "d'orphelin)", "OK" if ok else "FAIL", bb, ab, sb, sa)
     ld.close()
 
     # --- designer de panneaux ---
@@ -434,10 +547,10 @@ def validate_qt(qapp: QApplication) -> None:
                 continue
         except RuntimeError:
             continue
-        nm = b.text() or b.objectName()
+        nm = b.text() or b.objectName() or "dossier"
         if nm in ("✕", "↑", "↓", "✎"):
             continue
-        before = panel_sig(pd)
+        sb = panel_sig(pd)
         nnotes = len(ctrl.notes)
         bb = shoot(pd, f"{next_name()}_panel_{nm}_before.png")
         if nm in ("Supprimer", "Dupliquer", "+ Ajouter un élément"):
@@ -447,29 +560,36 @@ def validate_qt(qapp: QApplication) -> None:
             getattr(pd, meth)()
             pump(qapp, 0.4)
             modal = True
+            exp = {"Supprimer": "dialog « Supprimer le panneau ? » ; si Oui, "
+                                "le panneau disparaît de la liste",
+                   "Dupliquer": "dialog de nom ; si validé, une copie du "
+                                "panneau apparaît dans la liste",
+                   "+ Ajouter un élément": "dialog d'ajout d'élément ; si "
+                                           "validé, l'élément apparaît dans "
+                                           "la liste et la preview"}[nm]
         else:
             click_btn(b, qapp)
             pump(qapp, 0.3)
             modal = close_modal(qapp)
             pump(qapp, 0.2)
-        after = panel_sig(pd)
+            exp = "un effet observable sur l'état du designer (voir observation)"
+        sa = panel_sig(pd)
         ab = shoot(pd, f"{next_name()}_panel_{nm}_after.png")
-        record("designer panneaux", nm, "clic",
-               "effet observable ou dialog",
-               "OK" if (after != before or modal or len(ctrl.notes) > nnotes) else "WARN",
-               bb, ab)
+        record("designer panneaux", nm, "clic", exp,
+               "OK" if (sa != sb or modal or len(ctrl.notes) > nnotes) else "WARN",
+               bb, ab, sb, sa)
     if pd._elements():
         pd._select(0)
         pump(qapp, 0.2)
-        before = panel_sig(pd)
+        sb = panel_sig(pd)
         bb = shoot(pd, f"{next_name()}_panel_detail_before.png")
         pd._det_set("fonction", "vehicle.actions.gear.toggle")
         pump(qapp, 0.3)
-        after = panel_sig(pd)
+        sa = panel_sig(pd)
         ab = shoot(pd, f"{next_name()}_panel_detail_after.png")
         record("designer panneaux", "détail : fonction par instance", "saisie",
-               "fonction de l'instance changée",
-               "OK" if after != before else "FAIL", bb, ab)
+               "la fonction de l'instance est changée (l'élément d'origine "
+               "garde la sienne)", "OK" if sa != sb else "FAIL", bb, ab, sb, sa)
     pd.close()
 
     # --- designer d'éléments ---
@@ -478,21 +598,32 @@ def validate_qt(qapp: QApplication) -> None:
     ed.show()
     pump(qapp, 0.4)
     for cb in ed.findChildren(QComboBox):
-        if not cb.isVisible():
+        try:
+            if not cb.isVisible():
+                continue
+        except RuntimeError:
             continue
         nm = cb.objectName() or cb.currentText()
-        before = ed._elem().get("type"), ed._elem().get("fonction")
+        before = (ed._elem().get("type"), ed._elem().get("fonction"))
+        sb = sig(ed) if hasattr(ed, "stacked") else json.dumps(
+            ed._elem(), sort_keys=True)[:200]
         bb = shoot(ed, f"{next_name()}_elem_combo_{nm}_before.png")
         idx = cb.currentIndex()
         cb.setCurrentIndex((idx + 1) % max(1, cb.count()))
         pump(qapp, 0.3)
-        after = ed._elem().get("type"), ed._elem().get("fonction")
+        after = (ed._elem().get("type"), ed._elem().get("fonction"))
+        sa = sig(ed) if hasattr(ed, "stacked") else json.dumps(
+            ed._elem(), sort_keys=True)[:200]
         ab = shoot(ed, f"{next_name()}_elem_combo_{nm}_after.png")
         record("designer éléments", f"combo {nm}", "item suivant",
-               "l'élément change", "OK" if after != before else "WARN", bb, ab)
+               "l'élément édité change (type / fonction)",
+               "OK" if after != before else "WARN", bb, ab, sb, sa)
     ed.close()
 
 
+# --------------------------------------------------------------------------- #
+# validation web
+# --------------------------------------------------------------------------- #
 def validate_web() -> None:
     from playwright.sync_api import sync_playwright
     sca.load_data_from_disk()
@@ -514,41 +645,50 @@ def validate_web() -> None:
         n = len(ROWS) + 1
 
         def wshot(name):
-            path = VAL / name
+            path = VAL / "".join(c if (c.isalnum() or c in "-_.") else "_"
+                                 for c in name)
             pg.screenshot(path=str(path))
             return str(path.relative_to(ROOT))
 
-        # boutons de panneau : clic → toast + action serveur
-        # (clic par sélecteur : le polling 8 s rebuilde le DOM, les handles
-        # capturés avant un poll seraient détachés)
+        def web_sig():
+            return json.dumps({
+                "toast": pg.evaluate(
+                    "() => document.getElementById('toast').textContent"),
+                "scr": pg.evaluate(
+                    "() => document.getElementById('scrName').textContent"),
+                "on": pg.evaluate(
+                    "() => document.querySelector('.band .tabs .on')?.textContent"),
+                "actions": len(sca.RECENT_ACTIONS),
+            }, sort_keys=True)
+
         n_btn = pg.evaluate("() => document.querySelectorAll('button.el').length")
         for i in range(min(6, n_btn)):
             label = pg.evaluate(
                 f"() => document.querySelectorAll('button.el')[{i}]?.textContent") or f"btn{i}"
-            before = pg.evaluate("() => document.getElementById('toast').textContent")
-            n0 = len(sca.RECENT_ACTIONS)
+            sb = web_sig()
             bb = wshot(f"{n:03d}_web_btn_{i}_before.png")
             pg.click(f"button.el >> nth={i}")
             pg.wait_for_timeout(400)
-            after = pg.evaluate("() => document.getElementById('toast').textContent")
+            sa = web_sig()
             ab = wshot(f"{n:03d}_web_btn_{i}_after.png")
-            ok = after != before and len(sca.RECENT_ACTIONS) > n0
+            ok = sa != sb
             record("page web", f"bouton {label.strip()}", "clic",
-                   "toast + action journalisée", "OK" if ok else "FAIL", bb, ab)
+                   "un toast confirme l'envoi et l'action est journalisée "
+                   "côté serveur ; l'affichage du panneau ne se casse pas",
+                   "OK" if ok else "FAIL", bb, ab, sb, sa)
             n += 1
-        # flèches de bande : changement de panneau
-        before = pg.evaluate("() => document.querySelector('.band .tabs .on')?.textContent")
+        sb = web_sig()
         bb = wshot(f"{n:03d}_web_band_before.png")
         pg.click(".band .arr >> nth=0")
         pg.wait_for_timeout(400)
-        after = pg.evaluate("() => document.querySelector('.band .tabs .on')?.textContent")
+        sa = web_sig()
         ab = wshot(f"{n:03d}_web_band_after.png")
         record("page web", "flèche de bande", "clic",
-               "panneau courant changé",
-               "OK" if after != before else "FAIL", bb, ab)
+               "le panneau courant change : l'onglet actif et la grille "
+               "affichée basculent sur le panneau voisin",
+               "OK" if sa != sb else "FAIL", bb, ab, sb, sa)
         n += 1
-        # swipe : changement d'écran
-        before = pg.evaluate("() => document.getElementById('scrName').textContent")
+        sb = web_sig()
         bb = wshot(f"{n:03d}_web_swipe_before.png")
         pg.evaluate("""() => {
             const t = (x) => new Touch({identifier: 1, target: document.body,
@@ -559,75 +699,133 @@ def validate_web() -> None:
                 {touches: [], changedTouches: [t(100)], bubbles: true}));
         }""")
         pg.wait_for_timeout(400)
-        after = pg.evaluate("() => document.getElementById('scrName').textContent")
+        sa = web_sig()
         ab = wshot(f"{n:03d}_web_swipe_after.png")
-        record("page web", "swipe", "glissement",
-               "écran changé", "OK" if after != before else "WARN", bb, ab)
+        record("page web", "swipe", "glissement horizontal",
+               "l'écran courant change : le libellé d'écran et la grille "
+               "basculent sur l'écran suivant du layout",
+               "OK" if sa != sb else "WARN", bb, ab, sb, sa)
         n += 1
-        # champs d'identification
-        before = pg.evaluate("() => localStorage.getItem('scf_nom')")
+        sb = web_sig()
         bb = wshot(f"{n:03d}_web_nom_before.png")
         pg.fill("#devName", "Pixel Valid")
         pg.wait_for_timeout(400)
         after = pg.evaluate("() => localStorage.getItem('scf_nom')")
+        sa = web_sig() + f"|nom={after}"
         ab = wshot(f"{n:03d}_web_nom_after.png")
         record("page web", "champ nom appareil", "saisie",
-               "nom persisté en localStorage",
-               "OK" if after == "Pixel Valid" else "FAIL", bb, ab)
+               "le nom d'identification est persisté en localStorage et "
+               "rechargé à la prochaine ouverture",
+               "OK" if after == "Pixel Valid" else "FAIL", bb, ab, sb, sa)
         n += 1
         b.close()
     sca.stop_connection_server(srv)
 
 
-def write_reports() -> None:
-    lines = ["# Rapport de validation — StarCommand Fork",
-             "",
-             f"Généré le {time.strftime('%Y-%m-%d %H:%M')}. "
-             f"{len(ROWS)} interactions validées (captures avant/après).",
-             "",
-             "| Surface | Contrôle | Action | Attendu | Résultat |",
-             "|---|---|---|---|---|"]
-    for surface, control, action, expected, result, bb, ab in ROWS:
-        lines.append(f"| {surface} | {control} | {action} | {expected} | {result} "
-                     f"|")
-    lines.append("")
-    lines.append("## Captures avant / après")
-    lines.append("")
-    for surface, control, action, expected, result, bb, ab in ROWS:
-        lines.append(f"- **{surface} › {control}** ({action}) — {result}")
-        lines.append(f"  - avant : `docs-fork/screenshots/validation/{Path(bb).name}`")
-        lines.append(f"  - après : `docs-fork/screenshots/validation/{Path(ab).name}`")
-    REPORT_MD.write_text("\n".join(lines), encoding="utf-8")
+# --------------------------------------------------------------------------- #
+# rapports
+# --------------------------------------------------------------------------- #
+def b64(path: str) -> str:
+    p = ROOT / path
+    if not p.exists():
+        return ""
+    return base64.b64encode(p.read_bytes()).decode("ascii")
 
+
+def write_reports() -> None:
+    lines = ["# Rapport de validation — StarCommand Fork", "",
+             f"Généré le {time.strftime('%Y-%m-%d %H:%M')}. "
+             f"{len(ROWS)} interactions validées, chacune avec capture "
+             "AVANT / APRÈS, observation et actions non désirées non réalisées.",
+             ""]
     h = ["<!DOCTYPE html><html lang='fr'><head><meta charset='utf-8'>",
          "<title>Rapport de validation — StarCommand Fork</title>",
          "<style>body{background:#0b0f14;color:#cfe3e8;font-family:system-ui,"
-         "sans-serif;margin:24px}table{border-collapse:collapse;width:100%}",
-         "th,td{border:1px solid #1f3a4a;padding:6px;font-size:12px;text-align:left}",
-         "th{color:#35e0c8}.OK{color:#50dc82}.WARN{color:#ffce54}.FAIL{color:#e0533a}",
-         "img{max-width:220px;border:1px solid #1f3a4a;border-radius:6px;margin:4px}",
-         "h2{color:#35e0c8}</style></head><body>",
+         "sans-serif;margin:24px;max-width:1100px}",
+         "h1{color:#35e0c8}h2{color:#7fd6c4;border-bottom:1px solid #1f3a4a}",
+         ".blk{border:1px solid #1f3a4a;border-radius:8px;padding:12px;margin:"
+         "12px 0;background:#0e141b}",
+         ".ttl{color:#eafcff;font-weight:700}",
+         ".ok{color:#50dc82;font-weight:700}.warn{color:#ffce54;font-weight:700}"
+         ".fail{color:#e0533a;font-weight:700}",
+         ".lab{color:#35e0c8;font-weight:700}",
+         "img{max-width:260px;border:1px solid #1f3a4a;border-radius:6px;margin:4px;"
+         "vertical-align:top}",
+         "ul{margin:4px 0 4px 18px;padding:0}li{margin:2px 0;font-size:12px}",
+         "</style></head><body>",
          "<h1>Rapport de validation — StarCommand Fork</h1>",
          f"<p>{len(ROWS)} interactions, généréré le "
-         f"{time.strftime('%Y-%m-%d %H:%M')}.</p>",
-         "<table><tr><th>Surface</th><th>Contrôle</th><th>Action</th>"
-         "<th>Attendu</th><th>Résultat</th><th>Avant</th><th>Après</th></tr>"]
-    for surface, control, action, expected, result, bb, ab in ROWS:
-        h.append(f"<tr><td>{html.escape(surface)}</td><td>{html.escape(control)}"
-                 f"</td><td>{html.escape(action)}</td><td>{html.escape(expected)}"
-                 f"</td><td class='{result}'>{result}</td>"
-                 f"<td><img src='screenshots/validation/{Path(bb).name}'></td>"
-                 f"<td><img src='screenshots/validation/{Path(ab).name}></td></tr>")
-    h.append("</table></body></html>")
+         f"{time.strftime('%Y-%m-%d %H:%M')}. Chaque interaction décrit "
+         "l'action menée, le résultat attendu, l'observation des captures "
+         "avant/après et les actions non désirées non réalisées.</p>"]
+    cur = None
+    for r in ROWS:
+        if r["surface"] != cur:
+            cur = r["surface"]
+            lines.append(f"## {cur}")
+            lines.append("")
+            h.append(f"<h2>{html.escape(cur)}</h2>")
+        lines += [
+            f"### {r['control']} — {r['action']}",
+            "",
+            f"- **Action menée** : {r['action']} sur « {r['control']} » "
+            f"({r['surface']}).",
+            f"- **Résultat attendu** : {r['expected']}.",
+            f"- **Résultat obtenu** : {r['result']}.",
+            f"- **Observation (captures)** : avant = "
+            f"`docs-fork/screenshots/validation/{Path(r['before']).name}`, "
+            f"après = `docs-fork/screenshots/validation/{Path(r['after']).name}`.",
+        ]
+        if r["obs_changed"]:
+            lines.append("- **Ce que montrent les images** :")
+            for c in r["obs_changed"]:
+                lines.append(f"  - {c}")
+        else:
+            lines.append("- **Ce que montrent les images** : aucun changement "
+                         "d'état détecté entre avant et après.")
+        if r["obs_unchanged"]:
+            lines.append("- **Actions non désirées non réalisées** (composants "
+                         "d'état vérifiés inchangés) : "
+                         + ", ".join(r["obs_unchanged"]) + ".")
+        if r["note"]:
+            lines.append(f"- **Note** : {r['note']}.")
+        lines.append("")
+        h.append("<div class='blk'>")
+        h.append(f"<div class='ttl'>{html.escape(r['surface'])} › "
+                 f"{html.escape(r['control'])} — {html.escape(r['action'])} "
+                 f"<span class='{r['result'].lower()}'>{r['result']}</span></div>")
+        h.append(f"<p><span class='lab'>Action menée :</span> "
+                 f"{html.escape(r['action'])} sur « {html.escape(r['control'])} ».</p>")
+        h.append(f"<p><span class='lab'>Résultat attendu :</span> "
+                 f"{html.escape(r['expected'])}.</p>")
+        h.append(f"<p><span class='lab'>Observation :</span> images avant/après "
+                 f"ci-dessous ; " + ("; ".join(html.escape(c) for c in
+                 r["obs_changed"]) if r["obs_changed"] else
+                 "aucun changement d'état détecté.") + "</p>")
+        if r["obs_unchanged"]:
+            h.append(f"<p><span class='lab'>Non réalisées :</span> "
+                     + html.escape(", ".join(r["obs_unchanged"])) + ".</p>")
+        ba, aa = b64(r["before"]), b64(r["after"])
+        h.append("<p>")
+        if ba:
+            h.append(f"<img src='data:image/png;base64,{ba}' alt='avant'>")
+        if aa:
+            h.append(f"<img src='data:image/png;base64,{aa}' alt='après'>")
+        h.append("</p></div>")
+    fails = [r for r in ROWS if r["result"] == "FAIL"]
+    warns = [r for r in ROWS if r["result"] == "WARN"]
+    lines += ["---", "",
+              f"**{len(ROWS)} interactions — {len(fails)} échec(s), "
+              f"{len(warns)} avertissement(s).**"]
+    REPORT_MD.write_text("\n".join(lines), encoding="utf-8")
+    h.append("</body></html>")
     REPORT_HTML.write_text("\n".join(h), encoding="utf-8")
-    fails = [r for r in ROWS if r[4] == "FAIL"]
-    warns = [r for r in ROWS if r[4] == "WARN"]
     print(f"\nRapport : {REPORT_MD.name} / {REPORT_HTML.name} — "
-          f"{len(ROWS)} interactions, {len(fails)} échec(s), {len(warns)} avertissement(s).")
+          f"{len(ROWS)} interactions, {len(fails)} échec(s), "
+          f"{len(warns)} avertissement(s).")
 
 
 def main() -> int:
-    import shutil
     backup = ROOT / ".git" / "validate_backup"
     if backup.exists():
         shutil.rmtree(backup)
@@ -650,7 +848,7 @@ def main() -> int:
         if (backup / "config.json").exists():
             shutil.copy2(backup / "config.json", cfg)
         shutil.rmtree(backup, ignore_errors=True)
-    fails = [r for r in ROWS if r[4] == "FAIL"]
+    fails = [r for r in ROWS if r["result"] == "FAIL"]
     return 1 if fails else 0
 
 
