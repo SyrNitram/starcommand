@@ -1,6 +1,6 @@
 # Rapport de validation — StarCommand Fork
 
-Généré le 2026-12-08 09:27. 40 interactions validées (captures avant/après).
+Généré le 2026-12-08 09:33. 40 interactions validées (captures avant/après).
 
 | Surface | Contrôle | Action | Attendu | Résultat |
 |---|---|---|---|---|

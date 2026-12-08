@@ -27,7 +27,15 @@ def main():
         pg.wait_for_timeout(1200)
         pg.screenshot(path=str(SHOTS / "08_deck_web.png"))
         # 2e écran (onglet d'écran + changer de panneau)
-        pg.click("#screenTabs button:nth-child(2)")
+        # U-3 : les onglets d'écrans ont disparu — on change d'écran par swipe
+        pg.evaluate("""() => {
+            const t = (x) => new Touch({identifier: 1, target: document.body,
+                clientX: x, clientY: 400});
+            document.dispatchEvent(new TouchEvent('touchstart',
+                {touches: [t(300)], changedTouches: [t(300)], bubbles: true}));
+            document.dispatchEvent(new TouchEvent('touchend',
+                {touches: [], changedTouches: [t(100)], bubbles: true}));
+        }""")
         pg.wait_for_timeout(600)
         pg.screenshot(path=str(SHOTS / "09_deck_web_ecran2.png"))
         # pression d'un bouton -> toast + action serveur
