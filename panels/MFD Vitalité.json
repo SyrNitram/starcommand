@@ -55,6 +55,53 @@
         "h": 1,
         "color": "#e57373"
       }
+    },
+    {
+      "type": "indicator",
+      "nom": "COQUE ARC",
+      "fonction": "vehicle.hull",
+      "props": {
+        "kind": "bar",
+        "gauge": "radial",
+        "x": 0,
+        "y": 2,
+        "w": 2,
+        "h": 2,
+        "min": 0,
+        "max": 100,
+        "color": "#81c784"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "SANTÉ ARC",
+      "fonction": "vehicle.health",
+      "props": {
+        "kind": "bar",
+        "gauge": "radial",
+        "x": 2,
+        "y": 2,
+        "w": 2,
+        "h": 2,
+        "min": 0,
+        "max": 100,
+        "color": "#81c784"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "FUEL",
+      "fonction": "vehicle.fuel.main",
+      "props": {
+        "kind": "value",
+        "bar": true,
+        "x": 4,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "unit": " %",
+        "color": "#81c784"
+      }
     }
   ]
 }

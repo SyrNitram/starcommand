@@ -56,6 +56,53 @@
         "h": 1,
         "color": "#4fc3f7"
       }
+    },
+    {
+      "type": "indicator",
+      "nom": "O2 ARC",
+      "fonction": "suit.oxygen",
+      "props": {
+        "kind": "bar",
+        "gauge": "radial",
+        "x": 0,
+        "y": 2,
+        "w": 2,
+        "h": 2,
+        "min": 0,
+        "max": 100,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "ÉNERGIE ARC",
+      "fonction": "suit.energy",
+      "props": {
+        "kind": "bar",
+        "gauge": "radial",
+        "x": 2,
+        "y": 2,
+        "w": 2,
+        "h": 2,
+        "min": 0,
+        "max": 100,
+        "color": "#b39ddb"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "HYDRO",
+      "fonction": "suit.hydration",
+      "props": {
+        "kind": "value",
+        "bar": true,
+        "x": 4,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "unit": " %",
+        "color": "#81c784"
+      }
     }
   ]
 }

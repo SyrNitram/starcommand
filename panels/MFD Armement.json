@@ -109,6 +109,79 @@
         "h": 1,
         "color": "#ffb74d"
       }
+    },
+    {
+      "type": "indicator",
+      "nom": "MSL ARC",
+      "fonction": "vehicle.weapons.ammo.missile",
+      "props": {
+        "kind": "bar",
+        "gauge": "radial",
+        "x": 0,
+        "y": 3,
+        "w": 2,
+        "h": 2,
+        "min": 0,
+        "max": 100,
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "BAL ARC",
+      "fonction": "vehicle.weapons.ammo.ballistic",
+      "props": {
+        "kind": "bar",
+        "gauge": "radial",
+        "x": 2,
+        "y": 3,
+        "w": 2,
+        "h": 2,
+        "min": 0,
+        "max": 100,
+        "color": "#81c784"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "WPN",
+      "fonction": "vehicle.annunciators.wpn",
+      "props": {
+        "kind": "bool",
+        "x": 4,
+        "y": 3,
+        "w": 1,
+        "h": 1,
+        "color": "#e57373"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "THR",
+      "fonction": "vehicle.annunciators.thr",
+      "props": {
+        "kind": "bool",
+        "x": 5,
+        "y": 3,
+        "w": 1,
+        "h": 1,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "COQUE",
+      "fonction": "vehicle.hull",
+      "props": {
+        "kind": "value",
+        "bar": true,
+        "x": 6,
+        "y": 3,
+        "w": 2,
+        "h": 1,
+        "unit": " %",
+        "color": "#81c784"
+      }
     }
   ]
 }

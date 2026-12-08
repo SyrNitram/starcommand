@@ -311,3 +311,22 @@ Corrections dans `app.py` (le fork est le main, on s'y greffe) :
   40 interactions, 0 échec, 2 avertissements (boutons dossier = explorateur OS).
 - Exe onedir rebuildé et validé en réel (PID 3724 tué après contrôle) :
   fenêtre propre, carte LAYOUT peuplée, `/api/deck` 41 canaux.
+
+## F.4.4 — contenu MFD riche d'office (U-1/U-2) + correctifs de build (8 déc.)
+
+- `defaults.py` enrichi : arcs radiaux (`gauge: radial`), rings d'annonciateurs
+  et encarts de valeur à barre ajoutés aux 10 panneaux MFD (Navigation,
+  Puissance, Armement, Boucliers ×6 facettes, Alertes, Position, Vitalité,
+  Système, À Pied). `DATA_REV = "2026-12-08b"` marque la révision ; exposée
+  par `/api/deck` (`data_rev`) et `/api/seedinfo` (diagnostic seed :
+  `_MEIPASS`, dossier de données, bundle, comptes d'éléments/radials).
+- `RadialGauge` : `QPen(..., cap=...)` n'existe pas dans ce PySide6 →
+  `pen.setCapStyle(Qt.PenCapStyle.RoundCap)` (le segfault venait de là).
+- Pièges de build consignés : (1) `build_exe.bat` échoue en silence si
+  l'exe est en cours d'exécution (PermissionError sur dist/) → toujours tuer
+  le PID exact avant de builder ; (2) le purge de `%LOCALAPPDATA%\StarCommandFork`
+  doit passer par PowerShell en guillemets simples — dans bash double quotes,
+  `$env` est avalé et le `Remove-Item` ne touche jamais le bon chemin.
+- Validation réelle : exe seedé avec 20 éléments / 2 radials sur MFD
+  Navigation ; captures web 08/09 relues : grands chiffres, arcs à knob,
+  rings lumineux, encarts à barre, sliders — style bleu nuit conservé.

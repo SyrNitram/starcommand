@@ -159,6 +159,120 @@
         "h": 1,
         "color": "#ffb74d"
       }
+    },
+    {
+      "type": "indicator",
+      "nom": "VITESSE ARC",
+      "fonction": "vehicle.physics.speed",
+      "props": {
+        "kind": "bar",
+        "gauge": "radial",
+        "x": 0,
+        "y": 5,
+        "w": 2,
+        "h": 2,
+        "min": 0,
+        "max": 600,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "G ARC",
+      "fonction": "vehicle.physics.gforce",
+      "props": {
+        "kind": "bar",
+        "gauge": "radial",
+        "x": 2,
+        "y": 5,
+        "w": 2,
+        "h": 2,
+        "min": 0,
+        "max": 5,
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "TRAIN",
+      "fonction": "vehicle.annunciators.gear",
+      "props": {
+        "kind": "bool",
+        "x": 4,
+        "y": 5,
+        "w": 1,
+        "h": 1,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "FEUX",
+      "fonction": "vehicle.annunciators.lights",
+      "props": {
+        "kind": "bool",
+        "x": 5,
+        "y": 5,
+        "w": 1,
+        "h": 1,
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "BOOST",
+      "fonction": "vehicle.annunciators.boost",
+      "props": {
+        "kind": "bool",
+        "x": 6,
+        "y": 5,
+        "w": 1,
+        "h": 1,
+        "color": "#e57373"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "RADAR",
+      "fonction": "vehicle.annunciators.radar",
+      "props": {
+        "kind": "bool",
+        "x": 7,
+        "y": 5,
+        "w": 1,
+        "h": 1,
+        "color": "#81c784"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "COQUE",
+      "fonction": "vehicle.hull",
+      "props": {
+        "kind": "value",
+        "bar": true,
+        "x": 4,
+        "y": 6,
+        "w": 2,
+        "h": 1,
+        "unit": " %",
+        "color": "#81c784"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "BOUCL.",
+      "fonction": "vehicle.power.shields",
+      "props": {
+        "kind": "value",
+        "bar": true,
+        "x": 6,
+        "y": 6,
+        "w": 2,
+        "h": 1,
+        "unit": " %",
+        "color": "#4fc3f7"
+      }
     }
   ]
 }

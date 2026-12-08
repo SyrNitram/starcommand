@@ -75,7 +75,7 @@ FUNCTIONS = [""] + sorted(bridge_mod.CHANNELS) + sorted(bridge_mod.COMMANDS)
 
 # Contenu par défaut (EX-8) : source unique dans defaults.py ; dumpé en JSON
 # (panels/ elements/ layouts/) par tools/write_defaults.py.
-from defaults import ELEMENTS, LAYOUTS, PANELS  # noqa: E402,F401
+from defaults import ELEMENTS, LAYOUTS, PANELS, DATA_REV  # noqa: E402,F401
 
 # (PANELS / ELEMENTS / LAYOUTS par défaut : voir defaults.py, importé plus haut.)
 
@@ -325,6 +325,7 @@ def deck_payload() -> bytes:
     return json.dumps({
         "app": APP_NAME,
         "version": VERSION,
+        "data_rev": DATA_REV,
         "layout": name,
         "layout_data": data,
         "panels": panels_out,
@@ -403,6 +404,29 @@ class _Handler(BaseHTTPRequestHandler):
                 "last_seen": time.time(),
             }
             self._send(204, "")
+        elif u.path == "/api/seedinfo":
+            info = {
+                "meipass": str(getattr(sys, "_MEIPASS", "")),
+                "data_dir": str(data_dir()),
+                "bundled_panels": str(bundled_data_dir("panels") or ""),
+                "bundled_has": bool(bundled_data_dir("panels")),
+                "data_rev": DATA_REV,
+                "nav_first": [e.get("nom") for e in
+                              PANELS.get("MFD Navigation", {}).get("elements", [])][:4],
+                "nav_n": len(PANELS.get("MFD Navigation", {}).get("elements", [])),
+                "nav_radials": sum(1 for e in PANELS.get("MFD Navigation", {})
+                                   .get("elements", [])
+                                   if e.get("props", {}).get("gauge") == "radial"),
+                "bundle_nav_n": len(
+                    _load_dict_from_dir(bundled_data_dir("panels") or Path("."))
+                    .get("MFD Navigation", {}).get("elements", [])),
+                "bundle_nav_radials": sum(
+                    1 for e in _load_dict_from_dir(bundled_data_dir("panels") or Path("."))
+                    .get("MFD Navigation", {}).get("elements", [])
+                    if e.get("props", {}).get("gauge") == "radial"),
+            }
+            self._send(200, json.dumps(info, ensure_ascii=False).encode("utf-8"),
+                       "application/json")
         elif u.path == "/api/deck":
             payload = json.loads(deck_payload().decode("utf-8"))
             ip_num = (DEVICES.get(ip) or {}).get("numero")
@@ -1185,11 +1209,15 @@ class RadialGauge(QWidget):
         rect = QRectF((w - d) / 2, (h - d) / 2, d, d)
         lw = max(2, int(d * 0.10))
         # arc de fond (270°, de 45° dans le sens antihoraire)
-        p.setPen(QPen(QColor("#1f3a4a"), lw, cap=Qt.PenCap.Round))
+        pen = QPen(QColor("#1f3a4a"), lw)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        p.setPen(pen)
         p.drawArc(rect, 45 * 16, 270 * 16)
         # arc de valeur
         span = max(0.0, min(1.0, (self._v - self._min) / max(1e-6, self._max - self._min)))
-        p.setPen(QPen(QColor(self._color), lw, cap=Qt.PenCap.Round))
+        pen = QPen(QColor(self._color), lw)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        p.setPen(pen)
         p.drawArc(rect, 45 * 16, int(270 * span) * 16)
         # knob : rond en bout de course
         import math as _m

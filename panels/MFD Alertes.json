@@ -103,6 +103,52 @@
         "h": 1,
         "color": "#ffb74d"
       }
+    },
+    {
+      "type": "indicator",
+      "nom": "SANTÉ",
+      "fonction": "vehicle.health",
+      "props": {
+        "kind": "value",
+        "bar": true,
+        "x": 0,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "unit": " %",
+        "color": "#81c784"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "COQUE",
+      "fonction": "vehicle.hull",
+      "props": {
+        "kind": "value",
+        "bar": true,
+        "x": 2,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "unit": " %",
+        "color": "#81c784"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "CHAUD ARC",
+      "fonction": "vehicle.heat",
+      "props": {
+        "kind": "bar",
+        "gauge": "radial",
+        "x": 4,
+        "y": 2,
+        "w": 2,
+        "h": 2,
+        "min": 0,
+        "max": 100,
+        "color": "#e57373"
+      }
     }
   ]
 }

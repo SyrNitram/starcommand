@@ -83,6 +83,53 @@
         "unit": " G",
         "color": "#ffb74d"
       }
+    },
+    {
+      "type": "indicator",
+      "nom": "CAP ARC",
+      "fonction": "vehicle.physics.heading",
+      "props": {
+        "kind": "bar",
+        "gauge": "radial",
+        "x": 0,
+        "y": 2,
+        "w": 2,
+        "h": 2,
+        "min": 0,
+        "max": 360,
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "VIT ARC",
+      "fonction": "vehicle.physics.speed",
+      "props": {
+        "kind": "bar",
+        "gauge": "radial",
+        "x": 2,
+        "y": 2,
+        "w": 2,
+        "h": 2,
+        "min": 0,
+        "max": 600,
+        "color": "#4fc3f7"
+      }
+    },
+    {
+      "type": "indicator",
+      "nom": "ALT",
+      "fonction": "vehicle.physics.altitude",
+      "props": {
+        "kind": "value",
+        "bar": true,
+        "x": 4,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "unit": " m",
+        "color": "#4fc3f7"
+      }
     }
   ]
 }
