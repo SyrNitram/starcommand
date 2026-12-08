@@ -1063,6 +1063,76 @@ class MainWindow(QMainWindow):
 # --------------------------------------------------------------------------- #
 # Fenêtre de paramètres (point 3 — minimal pour l'instant)
 # --------------------------------------------------------------------------- #
+class RadialGauge(QWidget):
+    """Jauge radiale : arc 270° + rond (knob) en bout de course + valeur au centre.
+
+    Paramètres par élément (props) : gauge="radial", unit, min, max, show.
+    Garde le style cockpit : arc de fond #1f3a4a, arc de valeur couleur,
+    knob rond, texte centré clair.
+    """
+
+    def __init__(self, nom: str, color: str, unit: str = "", vmin: float = 0,
+                 vmax: float = 100, value: float = 0, show: str = "val",
+                 parent=None):
+        super().__init__(parent)
+        self._nom = nom
+        self._color = color
+        self._unit = unit
+        self._min = float(vmin)
+        self._max = float(vmax)
+        self._v = float(value)
+        self._show = show
+
+    def set_value(self, v: float) -> None:
+        self._v = float(v)
+        self.update()
+
+    def paintEvent(self, event) -> None:
+        from PySide6.QtGui import QPainter, QPen, QColor, QFont, QBrush
+        from PySide6.QtCore import QRectF, QPointF, Qt as QtNS
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        w, h = self.width(), self.height()
+        if w < 8 or h < 8:
+            return
+        d = min(w, h) * 0.86
+        rect = QRectF((w - d) / 2, (h - d) / 2, d, d)
+        lw = max(2, int(d * 0.10))
+        # arc de fond (270°, de 45° dans le sens antihoraire)
+        p.setPen(QPen(QColor("#1f3a4a"), lw, cap=Qt.PenCap.Round))
+        p.drawArc(rect, 45 * 16, 270 * 16)
+        # arc de valeur
+        span = max(0.0, min(1.0, (self._v - self._min) / max(1e-6, self._max - self._min)))
+        p.setPen(QPen(QColor(self._color), lw, cap=Qt.PenCap.Round))
+        p.drawArc(rect, 45 * 16, int(270 * span) * 16)
+        # knob : rond en bout de course
+        import math as _m
+        ang = _m.radians(45 + 270 * span)
+        cx, cy = rect.center().x(), rect.center().y()
+        r = d / 2 - lw / 2
+        kx = cx + r * _m.cos(ang)
+        ky = cy - r * _m.sin(ang)
+        kr = max(2.5, d * 0.075)
+        p.setBrush(QBrush(QColor(self._color)))
+        p.setPen(QPen(QColor("#0a0f14"), 1))
+        p.drawEllipse(QPointF(kx, ky), kr, kr)
+        # texte central : valeur + unité (ou val/max, %)
+        if self._show == "valmax":
+            txt = f"{self._v:g}/{self._max:g}"
+        elif self._show == "pct":
+            txt = f"{span * 100:.0f}%"
+        else:
+            txt = f"{self._v:g}{self._unit}"
+        fs = max(7, int(d * 0.24))
+        f = QFont()
+        f.setPixelSize(fs)
+        f.setBold(True)
+        p.setFont(f)
+        p.setPen(QColor("#cfe3e8"))
+        p.drawText(rect, QtNS.AlignCenter, txt)
+        p.end()
+
+
 class PanelGridWidget(QWidget):
     """Rend un panneau comme une grille de contrôle.
 
@@ -1120,6 +1190,26 @@ class PanelGridWidget(QWidget):
             except Exception:
                 pass
 
+    @staticmethod
+    def _ring_style(color: str, on: bool) -> str:
+        if on:
+            return (f"border-radius:9px; border:2px solid {color}; "
+                    f"background:qradialgradient(cx:0.5, cy:0.5, radius:0.6, "
+                    f"center:0.5,0.5, focal:0.5,0.5, stop:0 {color}, stop:1 #0d131a);")
+        return ("border-radius:9px; border:2px solid #39241f; "
+                "background:#0d131a;")
+
+    def _fmt(self, e: dict, v) -> str:
+        p = e.get("props", {})
+        unit = p.get("unit", "")
+        show = p.get("show", "val")
+        lo, hi = float(p.get("min", 0) or 0), float(p.get("max", 100) or 100)
+        if show == "valmax":
+            return f"{v:g}/{hi:g}{unit}"
+        if show == "pct":
+            return f"{(v - lo) / max(1e-6, hi - lo) * 100:.0f}%"
+        return f"{v:g}{unit}"
+
     def _refresh_values(self) -> None:
         for kind, wgt, e in self._displays:
             v = self._tel(e)
@@ -1127,13 +1217,15 @@ class PanelGridWidget(QWidget):
                 continue
             if kind == "bar":
                 wgt.setValue(int(v))
+            elif kind == "barval":
+                wgt.setText(self._fmt(e, v))
+            elif kind == "radial":
+                wgt.set_value(v)
             elif kind == "bool":
-                on = bool(v)
                 color = e.get("props", {}).get("color") or "#35e0c8"
-                wgt.setStyleSheet(f"color:{color if on else '#39241f'}; font-size:16px;")
+                wgt.setStyleSheet(self._ring_style(color, bool(v)))
             elif kind == "value":
-                unit = e.get("props", {}).get("unit", "")
-                wgt.setText(f"{v}{unit}")
+                wgt.setText(self._fmt(e, v))
 
     def _build(self):
         els = [resolve_element(e) for e in self.panel.get("elements", [])]
@@ -1160,6 +1252,18 @@ class PanelGridWidget(QWidget):
         for wgt, x, y, w, h in self._items:
             wgt.setGeometry(x * cw + 3, y * ch + 3,
                             max(8, w * cw - 6), max(8, h * ch - 6))
+        self._scale_fonts()
+
+    def _scale_fonts(self) -> None:
+        """Les textes suivent la taille des cellules (ni minuscules figés,
+        ni textes qui grossissent au dézoom)."""
+        for kind, wgt, e in self._displays:
+            if kind in ("value", "barval"):
+                fs = max(8, min(40, int(min(wgt.width(), wgt.height()) * 0.34)))
+                f = wgt.font()
+                f.setPixelSize(fs)
+                f.setBold(True)
+                wgt.setFont(f)
 
     def _relayout(self):
         if not self._fit:
@@ -1177,6 +1281,7 @@ class PanelGridWidget(QWidget):
         for wgt, x, y, w, h in self._items:
             wgt.setGeometry(ox + x * cw + 3, oy + y * ch + 3,
                             max(8, w * cw - 6), max(8, h * ch - 6))
+        self._scale_fonts()
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -1198,6 +1303,14 @@ class PanelGridWidget(QWidget):
             b.clicked.connect(lambda _=False, e=e: self._emit(e, None))
             return b
         if t in ("indicator", "Jauge") and (kind == "bar" or t == "Jauge"):
+            if e.get("props", {}).get("gauge") == "radial":
+                g = RadialGauge(nom, color, e.get("props", {}).get("unit", ""),
+                                e.get("props", {}).get("min", 0),
+                                e.get("props", {}).get("max", 100),
+                                self._tel(e) or 0,
+                                e.get("props", {}).get("show", "val"))
+                self._displays.append(("radial", g, e))
+                return g
             w = QWidget()
             w.setStyleSheet("background:#0d131a; border:1px solid #1f3a4a; border-radius:4px;")
             lay = QVBoxLayout(w)
@@ -1215,27 +1328,41 @@ class PanelGridWidget(QWidget):
                 f"QProgressBar::chunk {{ background:{color}; border-radius:2px; }}"
             )
             lay.addWidget(bar)
+            show = e.get("props", {}).get("show", "")
+            if show in ("val", "valmax", "pct"):
+                vl = QLabel("")
+                vl.setStyleSheet("color:#cfe3e8; font-weight:700;")
+                lay.addWidget(vl)
+                self._displays.append(("barval", vl, e))
             self._displays.append(("bar", bar, e))
             return w
         if t == "indicator" and kind == "value":
-            # annonciateur : pastille encadrée de la couleur, nom en capitales
+            # encart de valeur : nom + grand chiffre + ligne d'accompagnement
             w = QWidget()
             w.setStyleSheet(
                 f"background:#0d131a; border:1px solid {color}; border-radius:4px;")
             lay = QVBoxLayout(w)
             lay.setContentsMargins(4, 2, 4, 2)
-            lay.setSpacing(0)
+            lay.setSpacing(1)
             lbl = QLabel(nom)
             lbl.setStyleSheet(f"color:{color}; font-size:10px; font-weight:700;")
             lbl.setAlignment(Qt.AlignCenter)
             lbl.setWordWrap(True)
             lay.addWidget(lbl)
-            unit = e.get("props", {}).get("unit", "")
-            val = QLabel(f"{self._tel(e)}{unit}")
-            val.setStyleSheet(f"color:#cfe3e8; font-size:12px; font-weight:700;")
+            val = QLabel("")
+            val.setStyleSheet("color:#cfe3e8; font-weight:700;")
             val.setAlignment(Qt.AlignCenter)
-            lay.addWidget(val)
+            lay.addWidget(val, 1)
             self._displays.append(("value", val, e))
+            if e.get("props", {}).get("bar"):
+                bar = QProgressBar()
+                bar.setTextVisible(False)
+                bar.setFixedHeight(6)
+                bar.setStyleSheet(
+                    f"QProgressBar {{ background:#0a0f14; border:none; border-radius:2px; }}"
+                    f"QProgressBar::chunk {{ background:{color}; border-radius:2px; }}")
+                lay.addWidget(bar)
+                self._displays.append(("bar", bar, e))
             return w
         if t == "indicator" and kind == "bool":
             w = QWidget()
@@ -1246,10 +1373,11 @@ class PanelGridWidget(QWidget):
             lbl = QLabel(nom)
             lbl.setStyleSheet("color:#7fd6c4; font-size:10px; font-weight:700;")
             lay.addWidget(lbl)
-            led = QLabel("●")
+            led = QLabel("")
+            led.setFixedSize(18, 18)
             on = bool(self._tel(e))
-            led.setStyleSheet(f"color:{color if on else '#39241f'}; font-size:16px;")
-            lay.addWidget(led)
+            led.setStyleSheet(self._ring_style(color, on))
+            lay.addWidget(led, 0, Qt.AlignCenter)
             self._displays.append(("bool", led, e))
             return w
         if t in ("slider", "Slider"):

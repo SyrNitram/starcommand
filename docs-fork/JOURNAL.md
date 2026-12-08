@@ -231,3 +231,14 @@ harness relancé (tous les checks OK).
   V 1.0.0 », QR, layout « Cockpit 3 écrans », `/api/deck` 41 canaux,
   `/api/action` TIR → notification tray « MFD Armement › TIR ». PID tué après
   contrôle (règle §1.3.6).
+
+## F.4.0 — bugs utilisateur gérés dans la doc officielle (8 déc.)
+
+- Le paragraphe de bugs écrit par l'utilisateur dans le README a été déplacé hors
+  du projet : transcription verbatim + découpage agent (U-1…U-3, B-1…B-17) dans
+  `_Docs/01_Projets/003_StarCommand/6- Bug constaté.md` (section v1.0.0).
+- Retours UI (style validé, éléments paramétrés, maximisation de l'espace panel,
+  suppression des bandeaux) ajoutés en compléments de `5-Style et design.md`.
+- `2-Aperçu de l'existant.md` complété : le fork est le nouveau main.
+- `docs-fork/BUGS-USER.md` supprimé du projet ; les specs d'intention ne sont pas
+  modifiées, seulement complétées.
