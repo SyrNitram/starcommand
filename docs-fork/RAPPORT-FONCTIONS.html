@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang='fr'><head><meta charset='utf-8'>
+<title>Rapport de fonctions — StarCommand Fork</title>
+<style>body{background:#0b0f14;color:#cfe3e8;font-family:system-ui,sans-serif;margin:24px}table{border-collapse:collapse;width:100%}
+th,td{border:1px solid #1f3a4a;padding:6px;font-size:12px;text-align:left}
+th{color:#35e0c8}.ok{color:#50dc82}.ko{color:#e0533a}</style></head><body>
+<h1>Rapport de fonctions — StarCommand Fork</h1>
+<p>33 fonctions vérifiées le 2026-12-08 09:59.</p>
+<table><tr><th>Domaine</th><th>Fonction</th><th>Surface</th><th>Présent</th><th>Fonctionnel</th><th>Preuve</th></tr>
+<tr><td>inventaire</td><td>4 layouts</td><td>données</td><td class='ok'>oui</td><td class='ok'>oui</td><td>Cockpit 3 écrans, MFD Vaisseau, MFD À Pied, Minimal</td></tr>
+<tr><td>inventaire</td><td>10 panneaux</td><td>données</td><td class='ok'>oui</td><td class='ok'>oui</td><td>MFD Alertes, MFD Armement, MFD Boucliers, MFD Configuration, MFD Navigation, MFD Position, MFD Puissance, MFD Système, MFD Vitalité, MFD À Pied</td></tr>
+<tr><td>inventaire</td><td>13 éléments bibliothèque</td><td>données</td><td class='ok'>oui</td><td class='ok'>oui</td><td>Afficheur altitude, Afficheur cap, Afficheur vitesse, Bouton boost, Bouton feux, Bouton train, Jauge bouclier, Jauge carburant, Label config, Slider des gaz, Voyant VTOL, Voyant boost, Voyant train</td></tr>
+<tr><td>inventaire</td><td>49 canaux de télémétrie</td><td>bridge</td><td class='ok'>oui</td><td class='ok'>oui</td><td>bridge.CHANNELS</td></tr>
+<tr><td>inventaire</td><td>13 commandes</td><td>bridge</td><td class='ok'>oui</td><td class='ok'>oui</td><td>bridge.COMMANDS</td></tr>
+<tr><td>inventaire</td><td>routes HTTP</td><td>serveur</td><td class='ok'>oui</td><td class='ok'>oui</td><td>/api/deck /api/action /api/devices /api/actions /api/seedinfo /report</td></tr>
+<tr><td>fonctionnalité</td><td>télémétrie : canaux du layout courant présents</td><td>/api/deck</td><td class='ok'>oui</td><td class='ok'>oui</td><td>14 canaux servis, manquants : aucun</td></tr>
+<tr><td>fonctionnalité</td><td>bridge : tous les canaux simulables sans le jeu</td><td>bridge.SimTelemetry</td><td class='ok'>oui</td><td class='ok'>oui</td><td>49 canaux simulés, manquants : aucun</td></tr>
+<tr><td>fonctionnalité</td><td>version + data_rev exposés</td><td>/api/deck</td><td class='ok'>oui</td><td class='ok'>oui</td><td>version=1.0.0 data_rev=2026-12-08b</td></tr>
+<tr><td>fonctionnalité</td><td>commande vehicle.actions.boost.toggle</td><td>/api/action</td><td class='ok'>oui</td><td class='ok'>oui</td><td>journalisée</td></tr>
+<tr><td>fonctionnalité</td><td>commande vehicle.actions.boost.off</td><td>/api/action</td><td class='ok'>oui</td><td class='ok'>oui</td><td>journalisée</td></tr>
+<tr><td>fonctionnalité</td><td>commande vehicle.actions.shields.recharge</td><td>/api/action</td><td class='ok'>oui</td><td class='ok'>oui</td><td>journalisée</td></tr>
+<tr><td>fonctionnalité</td><td>commande vehicle.actions.visor.toggle</td><td>/api/action</td><td class='ok'>oui</td><td class='ok'>oui</td><td>journalisée</td></tr>
+<tr><td>fonctionnalité</td><td>commande vehicle.actions.gear.toggle</td><td>/api/action</td><td class='ok'>oui</td><td class='ok'>oui</td><td>journalisée</td></tr>
+<tr><td>fonctionnalité</td><td>commande vehicle.actions.vtol.toggle</td><td>/api/action</td><td class='ok'>oui</td><td class='ok'>oui</td><td>journalisée</td></tr>
+<tr><td>fonctionnalité</td><td>commande vehicle.actions.lights.toggle</td><td>/api/action</td><td class='ok'>oui</td><td class='ok'>oui</td><td>journalisée</td></tr>
+<tr><td>fonctionnalité</td><td>commande vehicle.actions.throttle.set</td><td>/api/action</td><td class='ok'>oui</td><td class='ok'>oui</td><td>journalisée</td></tr>
+<tr><td>fonctionnalité</td><td>commande vehicle.actions.shield_dist.set</td><td>/api/action</td><td class='ok'>oui</td><td class='ok'>oui</td><td>journalisée</td></tr>
+<tr><td>fonctionnalité</td><td>commande vehicle.actions.weapon.cycle</td><td>/api/action</td><td class='ok'>oui</td><td class='ok'>oui</td><td>journalisée</td></tr>
+<tr><td>fonctionnalité</td><td>commande vehicle.actions.weapon.fire</td><td>/api/action</td><td class='ok'>oui</td><td class='ok'>oui</td><td>journalisée</td></tr>
+<tr><td>fonctionnalité</td><td>commande vehicle.actions.mode.cycle</td><td>/api/action</td><td class='ok'>oui</td><td class='ok'>oui</td><td>journalisée</td></tr>
+<tr><td>fonctionnalité</td><td>commande vehicle.actions.quantum.start</td><td>/api/action</td><td class='ok'>oui</td><td class='ok'>oui</td><td>journalisée</td></tr>
+<tr><td>fonctionnalité</td><td>commandes journalisées (13/13)</td><td>/api/actions</td><td class='ok'>oui</td><td class='ok'>oui</td><td>RECENT_ACTIONS via /api/actions</td></tr>
+<tr><td>fonctionnalité</td><td>panneaux du deck bindés sur des canaux/commandes</td><td>/api/deck</td><td class='ok'>oui</td><td class='ok'>oui</td><td>1 panneaux, hors-canal : aucun</td></tr>
+<tr><td>fonctionnalité</td><td>layout « Cockpit 3 écrans » sélectionnable et servi</td><td>page principale + /api/deck</td><td class='ok'>oui</td><td class='ok'>oui</td><td>layout servi = Cockpit 3 écrans, écrans = 3</td></tr>
+<tr><td>fonctionnalité</td><td>layout « MFD Vaisseau » sélectionnable et servi</td><td>page principale + /api/deck</td><td class='ok'>oui</td><td class='ok'>oui</td><td>layout servi = MFD Vaisseau, écrans = 3</td></tr>
+<tr><td>fonctionnalité</td><td>layout « MFD À Pied » sélectionnable et servi</td><td>page principale + /api/deck</td><td class='ok'>oui</td><td class='ok'>oui</td><td>layout servi = MFD À Pied, écrans = 2</td></tr>
+<tr><td>fonctionnalité</td><td>layout « Minimal » sélectionnable et servi</td><td>page principale + /api/deck</td><td class='ok'>oui</td><td class='ok'>oui</td><td>layout servi = Minimal, écrans = 1</td></tr>
+<tr><td>utilisabilité</td><td>swipe : 1 écrans atteignables</td><td>page web</td><td class='ok'>oui</td><td class='ok'>oui</td><td>#1 Principal</td></tr>
+<tr><td>utilisabilité</td><td>onglets de bande : tous les panneaux présents</td><td>page web</td><td class='ok'>oui</td><td class='ok'>oui</td><td>vus = [&#x27;MFD Navigation&#x27;] ; attendus = [&#x27;MFD Navigation&#x27;]</td></tr>
+<tr><td>utilisabilité</td><td>clic sur tous les boutons visibles (4/4)</td><td>page web</td><td class='ok'>oui</td><td class='ok'>oui</td><td>chaque clic journalisé côté serveur</td></tr>
+<tr><td>utilisabilité</td><td>nom d&#x27;appareil persisté</td><td>page web</td><td class='ok'>oui</td><td class='ok'>oui</td><td>localStorage = Audit Pixel</td></tr>
+<tr><td>utilisabilité</td><td>harness Qt : tous les contrôles actionnés</td><td>app PC (harness)</td><td class='ok'>oui</td><td class='ok'>oui</td><td>RAPPORT-VALIDATION.md — 39 interactions avant/après</td></tr>
+</table></body></html>

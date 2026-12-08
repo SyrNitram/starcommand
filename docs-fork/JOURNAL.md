@@ -330,3 +330,19 @@ Corrections dans `app.py` (le fork est le main, on s'y greffe) :
 - Validation réelle : exe seedé avec 20 éléments / 2 radials sur MFD
   Navigation ; captures web 08/09 relues : grands chiffres, arcs à knob,
   rings lumineux, encarts à barre, sliders — style bleu nuit conservé.
+
+## F.4.5 — audit complet des fonctions (8 déc.)
+
+- `tests/audit_fonctions.py` : inventaire (layouts, panneaux, éléments,
+  canaux, commandes, routes) + fonctionnalité contre l'exe réel (télémétrie
+  du layout courant, les 13 commandes journalisées via `/api/actions`,
+  panneaux bindés, les 4 layouts sélectionnables et servis) + utilisabilité
+  web (swipe sur tous les écrans, onglets de bande, clic sur tous les
+  boutons visibles, saisie d'identification) + renvoi au harness Qt.
+- Route `/api/actions` ajoutée : renvoie `RECENT_ACTIONS` (journal des
+  dernières actions) — utile à l'audit et au débogage.
+- Run final : **33 fonctions vérifiées, 0 échec** →
+  `docs-fork/RAPPORT-FONCTIONS.md` / `.html`.
+- Corrections d'audit au passage : la télémétrie du deck ne couvre que les
+  canaux du layout courant (les commandes ne sont pas des canaux) ; la liste
+  des actions est bornée à 20 → comparaison de contenu, pas de longueur.

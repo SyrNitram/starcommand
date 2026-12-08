@@ -404,6 +404,9 @@ class _Handler(BaseHTTPRequestHandler):
                 "last_seen": time.time(),
             }
             self._send(204, "")
+        elif u.path == "/api/actions":
+            self._send(200, json.dumps(RECENT_ACTIONS, ensure_ascii=False).encode("utf-8"),
+                       "application/json")
         elif u.path == "/api/seedinfo":
             info = {
                 "meipass": str(getattr(sys, "_MEIPASS", "")),
