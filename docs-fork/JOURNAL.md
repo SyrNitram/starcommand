@@ -291,3 +291,23 @@ Corrections dans `app.py` (le fork est le main, on s'y greffe) :
 - Exe onedir rebuildé et validé en réel : fenêtre « StarCommand Fork ● ACTIF
   V 1.0.0 », carte LAYOUT peuplée (B-1), `/api/deck` 41 canaux + 3 écrans,
   `/api/action` OK. Captures 01…07 + validation/ relues.
+
+## F.4.3 — B-3, B-5, B-11, B-16 (8 déc.)
+
+- **B-3** : marges droites de 10 px sur les rangées d'écrans, de panneaux et
+  d'éléments — la croix de suppression n'est plus coupée par le bord de page.
+- **B-5** : `_next_free_num()` — un appareil enregistré reçoit par défaut le
+  prochain numéro d'écran libre (plus de `numero: 0` à saisir à la main).
+- **B-11** : `PreviewCanvas` — règle en pouces peinte dans la preview du
+  designer de layout (traits tous les 5″, étiquettes tous les 25″, même
+  repère 34 px/pouce × zoom + pan que les rectangles) ; le label de zoom
+  affiche aussi les px/pouce courants. L'échelle est désormais vérifiable à
+  l'œil : un 5″ fait bien ~5/27 d'un 27″ (diagonales mesurées 145 vs 824 px).
+- **B-16** : le contenu du panneau dans chaque rectangle est contraint à la
+  taille du rectangle (`setMinimumSize(0,0)` + `SizePolicy.Ignored`) et
+  scale avec la taille physique (`fscale = zoom × pouce/27`) — un 5″ affiche
+  un MFD proportionnellement minuscule, pas un MFD 27″ débordant.
+- Harness : `tests/validate_ui.py` inchangé dans son principe ; run final
+  40 interactions, 0 échec, 2 avertissements (boutons dossier = explorateur OS).
+- Exe onedir rebuildé et validé en réel (PID 3724 tué après contrôle) :
+  fenêtre propre, carte LAYOUT peuplée, `/api/deck` 41 canaux.

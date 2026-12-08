@@ -41,6 +41,7 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QPushButton,
+    QSizePolicy,
     QSpinBox,
     QStackedWidget,
     QSystemTrayIcon,
@@ -798,6 +799,11 @@ class MainWindow(QMainWindow):
         self._render_known_devices()
         self.ctrl.notify(f"Appareil {ip} → écran n°{num} du layout.")
 
+    def _next_free_num(self) -> int:
+        """B-5 : prochain numéro d'écran libre parmi les appareils connus."""
+        return max([int(k.get("numero", 0) or 0) for k in KNOWN_DEVICES],
+                   default=0) + 1
+
     def _save_device(self, d: dict) -> None:
         """Ajoute un appareil détecté aux appareils connus (point 2)."""
         if any(k["ip"] == d["ip"] for k in KNOWN_DEVICES):
@@ -807,7 +813,7 @@ class MainWindow(QMainWindow):
             "ip": d["ip"],
             "nom": d.get("nom") or d["ip"],
             "orientation": d["o"],
-            "numero": 0,
+            "numero": self._next_free_num(),   # B-5 : numéro par défaut libre
             "taille": d.get("pouce") or "—",
             "format": f"{d['w']}×{d['h']}",
         })
@@ -1495,6 +1501,51 @@ class PanelGridWidget(QWidget):
 # --------------------------------------------------------------------------- #
 # Designer de layout (point 4A)
 # --------------------------------------------------------------------------- #
+class PreviewCanvas(QWidget):
+    """Surface de preview du designer de layout avec règle en pouces (B-11) :
+    traits tous les 5 pouces logiques, étiquetés tous les 25, dans le même
+    repère (34 px/pouce × zoom + pan) que les rectangles — l'échelle est donc
+    vérifiable à l'œil : un 5″ fait bien 5/27 d'un 27″, pas la moitié."""
+
+    def paintEvent(self, event):
+        from PySide6.QtGui import QPainter, QPen, QColor
+        p = QPainter(self)
+        zoom = getattr(self, "_zoom", 1.0) or 1.0
+        pan = getattr(self, "_pan", None) or QPoint(0, 0)
+        px_in = 34.0 * zoom
+        if px_in <= 0:
+            return
+        p.setPen(QPen(QColor("#15222c")))
+        start_x = int((0 - pan.x()) / px_in)
+        inch = (start_x // 5) * 5
+        while inch * px_in + pan.x() < self.width():
+            x = int(inch * px_in + pan.x())
+            if x >= 0:
+                p.drawLine(x, 0, x, self.height())
+            inch += 5
+        start_y = int((0 - pan.y()) / px_in)
+        inch = (start_y // 5) * 5
+        while inch * px_in + pan.y() < self.height():
+            y = int(inch * px_in + pan.y())
+            if y >= 0:
+                p.drawLine(0, y, self.width(), y)
+            inch += 5
+        p.setPen(QColor("#31465a"))
+        inch = (start_x // 25) * 25
+        while inch * px_in + pan.x() < self.width():
+            x = int(inch * px_in + pan.x())
+            if x >= 0:
+                p.drawText(x + 3, 12, f"{inch}″")
+            inch += 25
+        inch = (start_y // 25) * 25
+        while inch * px_in + pan.y() < self.height():
+            y = int(inch * px_in + pan.y())
+            if y >= 0:
+                p.drawText(3, y + 12, f"{inch}″")
+            inch += 25
+        p.end()
+
+
 class ScreenRect(QFrame):
     """Rectangle d'écran dans la preview : déplaçable + navigation fonctionnelle."""
 
@@ -1629,12 +1680,20 @@ class ScreenRect(QFrame):
         # le panneau remplit l'écran (les cellules s'étirent, rendu MFD)
         chans = [e.get("fonction") for e in panel.get("elements", [])
                  if e.get("fonction")]
+        # B-16 : le contenu suit la taille physique du rectangle — un 5" affiche
+        # un contenu proportionnellement plus petit qu'un 27" au même zoom.
+        pouce = float(self.rect.get("pouce", 27) or 27)
+        phys = max(0.35, min(2.2, pouce / 27.0))
         grid = PanelGridWidget(
             panel, cell=15, fit=True,
-            fscale=self._zoom,
+            fscale=self._zoom * phys,
             telemetry=BRIDGE.telemetry_for(chans),
             on_action=(lambda ee, v, p=p: self._on_action(p, ee, v))
             if self._on_action else None)
+        # B-16 : le contenu est contraint à la taille du rectangle — un 5″ ne
+        # déborde pas d'un MFD dessiné pour un 27″.
+        grid.setMinimumSize(0, 0)
+        grid.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
         self._pv_lay.addWidget(grid, 1)
 
     def mousePressEvent(self, event):
@@ -1814,7 +1873,7 @@ class LayoutDesignerWindow(QMainWindow):
         self.btn_mode.toggled.connect(self._on_mode)
         row.addWidget(self.btn_mode)
         rl.addLayout(row)
-        self.preview = QWidget()
+        self.preview = PreviewCanvas()
         self.preview.setObjectName("previewSurface")
         self.preview.installEventFilter(self)  # molette = zoom
         rl.addWidget(self.preview, 1)
@@ -1830,6 +1889,7 @@ class LayoutDesignerWindow(QMainWindow):
         for i, ecran in enumerate(self._screens()):
             row = QHBoxLayout()
             row.setSpacing(4)
+            row.setContentsMargins(0, 0, 10, 0)   # B-3 : la croix n'est pas coupée par le bord
             lbl = QLabel(f'#{ecran["num"]}  {ecran["nom"]}')
             lbl.setStyleSheet("font-weight: 700; color: #eafcff;")
             row.addWidget(lbl, 1)
@@ -1859,6 +1919,7 @@ class LayoutDesignerWindow(QMainWindow):
             for j, p in enumerate(ecran.get("panneaux", [])):
                 prow = QHBoxLayout()
                 prow.setSpacing(4)
+                prow.setContentsMargins(0, 0, 10, 0)   # B-3
                 plbl = QLabel(f"   · {p}")
                 plbl.setObjectName("dev")
                 prow.addWidget(plbl, 1)
@@ -2054,7 +2115,8 @@ class LayoutDesignerWindow(QMainWindow):
         )
 
     def _update_zoom_label(self):
-        self.lbl_zoom.setText(f"{round(self._zoom * 100)} %")
+        self.lbl_zoom.setText(f"{round(self._zoom * 100)} % · "
+                              f"{34.0 * self._zoom:.0f} px/pouce")
 
     def _zoom_step(self, factor: float):
         self._zoom_at(QPoint(self.preview.width() // 2, self.preview.height() // 2), factor)
@@ -2085,6 +2147,8 @@ class LayoutDesignerWindow(QMainWindow):
             child.deleteLater()
         for i, r in enumerate(rects):
             self._make_rect(i, r, ecrans, grid_pos)
+        self.preview._zoom = self._zoom
+        self.preview._pan = self._pan
         self.preview.update()
     def _grid_positions(self, rects):
         """Positions (x, y) en coordonnées logiques — grille 2 colonnes."""
@@ -2504,6 +2568,7 @@ class PanelDesignerWindow(QMainWindow):
         for i, e in enumerate(self._elements()):
             row = QHBoxLayout()
             row.setSpacing(4)
+            row.setContentsMargins(0, 0, 10, 0)   # B-3
             r = resolve_element(e)
             lbl = QLabel(f"{r.get('type', '?')} : {r.get('nom', '?')}"
                          + ("  (bibliothèque)" if e.get("from") else ""))
