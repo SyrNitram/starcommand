@@ -301,25 +301,39 @@ def validate_qt(qapp: QApplication) -> None:
         ab = shoot(win, f"{next_name()}_main_{nm}_after.png")
         changed = sa != sb
         if nm.startswith("Éditeur"):
-            exp = (f"la fenêtre du designer « {nm} » s'ouvre ; la page "
-                   "principale reste inchangée")
+            exp = (f"clic sur le bouton « {nm} » de la page principale : la "
+                   "fenêtre du designer correspondante s'ouvre par-dessus ; "
+                   "la page principale derrière reste identique (QR, liste "
+                   "d'appareils, carte LAYOUT inchangées)")
             ok = len(ctrl.calls) > ncall
         elif nm == "⏻":
-            exp = ("le service s'arrête : statut ARRÊTÉ, page masquée, "
-                   "l'app reste dans la zone de notification")
+            exp = ("clic sur le bouton ⏻ en haut à droite : le point vert du "
+                   "header passe au rouge, « ACTIF » devient « ARRÊTÉ », la "
+                   "page se masque (QR et carte LAYOUT plus visibles) ; un "
+                   "clic sur l'icône de la zone de notification rouvre la "
+                   "page dans le même état")
             ok = len(ctrl.calls) > ncall or changed or modal
         elif nm == "✕":
-            exp = ("l'appareil oublié sort de la liste des appareils connus ; "
-                   "les appareils connectés ne bougent pas")
+            exp = ("clic sur la croix ✕ d'une rangée d'appareil connu : la "
+                   "rangée disparaît de la liste des appareils connus ; les "
+                   "appareils connectés, la carte LAYOUT et les disques de "
+                   "données ne bougent pas")
             ok = forgot or changed or modal
         elif nm == "dossier":
-            exp = "l'explorateur système s'ouvre sur le dossier des données"
+            exp = ("clic sur le bouton dossier : l'explorateur système du PC "
+                   "s'ouvre sur le dossier des données (hors harness, donc "
+                   "non capturable à l'écran)")
             ok = True
         elif nm == "⚙":
-            exp = "la page Paramètres s'ouvre (stacked index 1)"
+            exp = ("clic sur le bouton engrenage en haut à droite : la page "
+                   "principale est remplacée par la page Paramètres (port, "
+                   "layout par défaut, appareils connus) ; un second clic "
+                   "revient à la page principale")
             ok = changed or modal
         else:
-            exp = "un effet observable sur l'état de la page (voir observation)"
+            exp = ("clic sur le bouton : un effet visuel observable sur la "
+                   "page (libellé, liste ou carte qui change) — voir "
+                   "l'observation des captures avant/après")
             ok = changed or modal or len(ctrl.notes) > nnotes
         record("page principale", nm, "clic", exp,
                "OK" if ok else "WARN", bb, ab, sb, sa)
@@ -342,8 +356,10 @@ def validate_qt(qapp: QApplication) -> None:
         pump(qapp, 0.3)
         sa = sig(win)
         ab = shoot(win, f"{next_name()}_main_combo_{nm}_after.png")
-        exp = ("le layout actif change : la carte LAYOUT est re-rendue avec "
-               "les écrans du nouveau layout")
+        exp = ("sélection d'un autre item dans le combo « Layout » de la "
+               "carte LAYOUT : la carte est re-rendue immédiatement avec les "
+               "écrans, ratios et puces de panneaux du nouveau layout ; les "
+               "appareils connectés et les disques ne bougent pas")
         record("page principale", f"combo {nm}", "item suivant", exp,
                "OK" if sa != sb else "WARN", bb, ab, sb, sa)
     for sp in win.dev_container.findChildren(QSpinBox):
@@ -354,7 +370,10 @@ def validate_qt(qapp: QApplication) -> None:
         sa = sig(win)
         ab = shoot(win, f"{next_name()}_main_spin_after.png")
         record("page principale", "spin n° écran (appareil connecté)", "+1",
-               "le n° d'écran attribué à l'appareil change dans la liste",
+               "incrémentation du spinbox n° d'écran d'une rangée "
+               "d'appareil connecté : le numéro affiché passe de N à N+1 ; "
+               "la page web ouverte sur cet appareil sélectionnerait "
+               "l'écran N+1 ; les autres rangées ne bougent pas",
                "OK" if sa != sb else "WARN", bb, ab, sb, sa)
     for le in win.dev_container.findChildren(QLineEdit):
         sb = sig(win)
@@ -365,7 +384,10 @@ def validate_qt(qapp: QApplication) -> None:
         sa = sig(win)
         ab = shoot(win, f"{next_name()}_main_nom_after.png")
         record("page principale", "champ nom appareil connecté", "renommage",
-               "le nom de l'appareil connecté est mis à jour dans la liste",
+               "saisie d'un texte dans le champ nom d'une rangée "
+               "d'appareil connecté puis Entrée : la rangée affiche le "
+               "nouveau nom ; la config sauvegardée le conserve ; les autres "
+               "rangées ne bougent pas",
                "OK" if sa != sb else "WARN", bb, ab, sb, sa)
 
     # --- paramètres ---
@@ -385,8 +407,10 @@ def validate_qt(qapp: QApplication) -> None:
         pump(qapp, 0.3)
         sa = sig(win)
         ab = shoot(win, f"{next_name()}_set_combo_{nm}_after.png")
-        exp = ("le paramètre correspondant change (layout par défaut au "
-               "démarrage, etc.)")
+        exp = ("sélection d'un autre item dans un combo des Paramètres : le "
+               "paramètre correspondant change (layout par défaut au "
+               "démarrage, etc.) ; la sélection est conservée à la réouverture "
+               "des Paramètres")
         record("paramètres", f"combo {nm}", "item suivant", exp,
                "OK" if sa != sb else "WARN", bb, ab, sb, sa)
     for sp in win.known_container.findChildren(QSpinBox):
@@ -397,7 +421,9 @@ def validate_qt(qapp: QApplication) -> None:
         sa = sig(win)
         ab = shoot(win, f"{next_name()}_set_spin_after.png")
         record("paramètres", "spin n° écran (appareil connu)", "+1",
-               "le n° d'écran de l'appareil connu change dans la liste",
+               "incrémentation du spinbox n° d'écran d'une rangée "
+               "d'appareil connu : le numéro affiché passe de N à N+1 ; les "
+               "autres rangées ne bougent pas",
                "OK" if sa != sb else "WARN", bb, ab, sb, sa)
     for le in win.known_container.findChildren(QLineEdit):
         sb = sig(win)
@@ -408,7 +434,9 @@ def validate_qt(qapp: QApplication) -> None:
         sa = sig(win)
         ab = shoot(win, f"{next_name()}_set_nom_after.png")
         record("paramètres", "champ nom appareil connu", "renommage",
-               "le nom de l'appareil connu est mis à jour",
+               "saisie d'un texte dans le champ nom d'un appareil connu puis "
+               "Entrée : la rangée affiche le nouveau nom ; les autres "
+               "rangées ne bougent pas",
                "OK" if sa != sb else "WARN", bb, ab, sb, sa)
     for ck in win.findChildren(QCheckBox):
         try:
@@ -424,7 +452,9 @@ def validate_qt(qapp: QApplication) -> None:
         sa = sig(win)
         ab = shoot(win, f"{next_name()}_set_check_after.png")
         record("paramètres", "case « démarrer en mode minimisé »", "bascule",
-               "l'option bascule (cochée ↔ décochée)",
+               "clic sur la case : elle bascule cochée ↔ décochée ; l'option "
+               "est sauvegardée et l'app démarrerait en zone de notification "
+               "au prochain lancement ; aucun autre paramètre ne bouge",
                "OK" if ck.isChecked() != before else "FAIL", bb, ab, sb, sa)
     win._toggle_settings()
     pump(qapp, 0.2)
@@ -452,38 +482,50 @@ def validate_qt(qapp: QApplication) -> None:
             ld._delete_layout()
             pump(qapp, 0.3)
             modal = True
-            exp = ("dialog « Supprimer le layout ? » ; si Oui, le layout "
-                   "courant disparaît de la liste et un autre devient courant")
+            exp = ("clic sur « Supprimer » : le dialog « Supprimer le layout "
+                   "« X » ? » apparaît ; au bouton Oui, X disparaît du combo "
+                   "des layouts, un autre layout devient courant et la "
+                   "preview est re-rendue ; au bouton Annuler, rien ne bouge")
         elif nm == "Dupliquer":
             QTimer.singleShot(350, lambda: close_modal(qapp))
             ld._duplicate_layout()
             pump(qapp, 0.3)
             modal = True
-            exp = ("dialog de nom ; si validé, une copie du layout apparaît "
-                   "dans la liste")
+            exp = ("clic sur « Dupliquer » : le dialog de nom apparaît avec "
+                   "« X_copie » pré-rempli ; au bouton OK, « X_copie » "
+                   "apparaît dans le combo des layouts et devient courant ; "
+                   "au bouton Annuler, la liste ne bouge pas")
         elif nm == "Enregistrer":
             click_btn(b, qapp)
             pump(qapp, 0.3)
             modal = close_modal(qapp)
-            exp = ("le layout courant est écrit sur disque (hash du dossier "
-                   "layouts modifié)")
+            exp = ("clic sur « Enregistrer » : le contenu courant de "
+                   "l'éditeur est écrit dans layouts/<nom>.json (le hash du "
+                   "dossier layouts change) ; le combo des layouts et la "
+                   "preview ne bougent pas")
         elif nm == "Enregistrer sous":
             click_btn(b, qapp)
             pump(qapp, 0.3)
             modal = close_modal(qapp)
-            exp = ("dialog de nom ; si validé, un nouveau layout apparaît "
-                   "dans la liste")
+            exp = ("clic sur « Enregistrer sous » : le dialog de nom "
+                   "apparaît ; au bouton OK, le nouveau nom apparaît dans le "
+                   "combo des layouts et devient courant ; au bouton Annuler, "
+                   "la liste ne bouge pas")
         elif nm == "dossier":
             click_btn(b, qapp)
             pump(qapp, 0.3)
             modal = close_modal(qapp)
-            exp = "l'explorateur système s'ouvre sur le dossier des layouts"
+            exp = ("clic sur le bouton dossier : l'explorateur système du PC "
+                   "s'ouvre sur le dossier des layouts (hors harness, donc "
+                   "non capturable à l'écran)")
         else:
             click_btn(b, qapp)
             pump(qapp, 0.3)
             modal = close_modal(qapp)
             pump(qapp, 0.2)
-            exp = "un effet observable sur l'état du designer (voir observation)"
+            exp = ("clic sur le bouton : un effet observable sur l'état du "
+                   "designer (zoom, mode, preview, liste) — voir "
+                   "l'observation des captures avant/après")
         sa = designer_sig(ld)
         ab = shoot(ld, f"{next_name()}_layout_{nm}_after.png")
         record("designer layout", nm, "clic", exp,
@@ -491,11 +533,14 @@ def validate_qt(qapp: QApplication) -> None:
                bb, ab, sb, sa)
     for nm, meth, exp in (
             ("+ Ajouter un écran", "_add_screen",
-             "un écran est ajouté à la liste et un rectangle apparaît dans la "
-             "preview"),
+             "clic sur « + Ajouter un écran » : une rangée « #N Écran N » "
+             "apparaît dans la liste de gauche et un nouveau rectangle "
+             "apparaît dans la preview ; les rectangles existants ne bougent "
+             "pas"),
             ("+ Rectangle", "_add_rect",
-             "un rectangle est ajouté dans la preview et dans la liste des "
-             "écrans")):
+             "clic sur « + Rectangle » : un nouveau rectangle apparaît dans "
+             "la preview et une rangée correspondante dans la liste des "
+             "écrans ; les rectangles existants ne bougent pas")):
         sb = designer_sig(ld)
         bb = shoot(ld, f"{next_name()}_layout_{nm}_before.png")
         getattr(ld, meth)()
@@ -518,7 +563,10 @@ def validate_qt(qapp: QApplication) -> None:
         sa = designer_sig(ld)
         ab = shoot(ld, f"{next_name()}_layout_dup_after.png")
         record("designer layout", "dupliquer rectangle ×2", "deux clics",
-               "deux rectangles ajoutés (duplication répétable)",
+               "deux clics successifs sur « Dupliquer » avec un rectangle "
+               "sélectionné : le nombre de rectangles passe de N à N+2 "
+               "(duplication répétable, les copies sont décalées) ; les "
+               "rectangles existants gardent leur position",
                "OK" if len(ld._rects()) == c0 + 2 else "FAIL", bb, ab, sb, sa)
     if ld._rects():
         ld._sel_rect = 0
@@ -532,8 +580,10 @@ def validate_qt(qapp: QApplication) -> None:
         ab = shoot(ld, f"{next_name()}_layout_num_after.png")
         ok = any(e["num"] == 77 for e in ld._screens())
         record("designer layout", "n° écran 77 (inexistant)", "saisie",
-               "l'écran 77 est créé et le rectangle reste associé (pas "
-               "d'orphelin)", "OK" if ok else "FAIL", bb, ab, sb, sa)
+               "saisie de « 77 » dans le champ « n° écran » des réglages du "
+               "rectangle : l'écran 77 est créé dans la liste des écrans et "
+               "le rectangle y reste associé (pas de rectangle orphelin) ; "
+               "les autres écrans ne bougent pas", "OK" if ok else "FAIL", bb, ab, sb, sa)
     ld.close()
 
     # --- designer de panneaux ---
@@ -560,19 +610,32 @@ def validate_qt(qapp: QApplication) -> None:
             getattr(pd, meth)()
             pump(qapp, 0.4)
             modal = True
-            exp = {"Supprimer": "dialog « Supprimer le panneau ? » ; si Oui, "
-                                "le panneau disparaît de la liste",
-                   "Dupliquer": "dialog de nom ; si validé, une copie du "
-                                "panneau apparaît dans la liste",
-                   "+ Ajouter un élément": "dialog d'ajout d'élément ; si "
-                                           "validé, l'élément apparaît dans "
-                                           "la liste et la preview"}[nm]
+            exp = {"Supprimer": "clic sur « Supprimer » : le dialog « "
+                                "Supprimer le panneau « X » ? » apparaît ; au "
+                                "bouton Oui, X disparaît du combo des "
+                                "panneaux et un autre panneau devient courant ; "
+                                "au bouton Annuler, la liste ne bouge pas",
+                   "Dupliquer": "clic sur « Dupliquer » : le dialog de nom "
+                                "apparaît ; au bouton OK, « X_copie "
+                                "apparaît dans le combo des panneaux et "
+                                "devient courant ; au bouton Annuler, la "
+                                "liste ne bouge pas",
+                   "+ Ajouter un élément": "clic sur « + Ajouter un "
+                                           "élément » : le dialog d'ajout "
+                                           "d'élément apparaît ; au bouton "
+                                           "OK, une rangée d'élément "
+                                           "supplémentaire apparaît dans la "
+                                           "liste et l'élément s'affiche dans "
+                                           "la preview ; au bouton Annuler, "
+                                           "la liste ne bouge pas"}[nm]
         else:
             click_btn(b, qapp)
             pump(qapp, 0.3)
             modal = close_modal(qapp)
             pump(qapp, 0.2)
-            exp = "un effet observable sur l'état du designer (voir observation)"
+            exp = ("clic sur le bouton : un effet observable sur l'état du "
+                   "designer (liste, preview, combo) — voir l'observation des "
+                   "captures avant/après")
         sa = panel_sig(pd)
         ab = shoot(pd, f"{next_name()}_panel_{nm}_after.png")
         record("designer panneaux", nm, "clic", exp,
@@ -588,8 +651,11 @@ def validate_qt(qapp: QApplication) -> None:
         sa = panel_sig(pd)
         ab = shoot(pd, f"{next_name()}_panel_detail_after.png")
         record("designer panneaux", "détail : fonction par instance", "saisie",
-               "la fonction de l'instance est changée (l'élément d'origine "
-               "garde la sienne)", "OK" if sa != sb else "FAIL", bb, ab, sb, sa)
+               "sélection de l'élément 0 puis saisie d'une fonction dans le "
+               "champ « fonction » du détail : la fonction de cette instance "
+               "change et la preview se re-binde sur le nouveau canal ; "
+               "l'élément de la bibliothèque garde sa propre fonction ; les "
+               "autres éléments du panneau ne bougent pas", "OK" if sa != sb else "FAIL", bb, ab, sb, sa)
     pd.close()
 
     # --- designer d'éléments ---
@@ -616,7 +682,10 @@ def validate_qt(qapp: QApplication) -> None:
             ed._elem(), sort_keys=True)[:200]
         ab = shoot(ed, f"{next_name()}_elem_combo_{nm}_after.png")
         record("designer éléments", f"combo {nm}", "item suivant",
-               "l'élément édité change (type / fonction)",
+               "sélection d'un autre item dans le combo : l'élément édité "
+               "change (type et/ou fonction) et la preview du designer est "
+               "re-rendue avec le nouvel élément ; les autres champs du "
+               "détail se réinitialisent selon le type",
                "OK" if after != before else "WARN", bb, ab, sb, sa)
     ed.close()
 
@@ -673,8 +742,11 @@ def validate_web() -> None:
             ab = wshot(f"{n:03d}_web_btn_{i}_after.png")
             ok = sa != sb
             record("page web", f"bouton {label.strip()}", "clic",
-                   "un toast confirme l'envoi et l'action est journalisée "
-                   "côté serveur ; l'affichage du panneau ne se casse pas",
+                   "clic sur le bouton de la grille du panneau : un toast de "
+                   "confirmation s'affiche en bas de page, l'action est "
+                   "journalisée côté serveur (RECENT_ACTIONS) ; la grille du "
+                   "panneau reste affichée, sans réorganisation ni saut "
+                   "d'écran",
                    "OK" if ok else "FAIL", bb, ab, sb, sa)
             n += 1
         sb = web_sig()
@@ -684,8 +756,10 @@ def validate_web() -> None:
         sa = web_sig()
         ab = wshot(f"{n:03d}_web_band_after.png")
         record("page web", "flèche de bande", "clic",
-               "le panneau courant change : l'onglet actif et la grille "
-               "affichée basculent sur le panneau voisin",
+               "clic sur la flèche ◀/▶ en bout de bande : l'onglet actif et "
+               "la grille affichée basculent sur le panneau voisin de la "
+               "bande ; l'écran courant et le libellé d'écran ne changent "
+               "pas",
                "OK" if sa != sb else "FAIL", bb, ab, sb, sa)
         n += 1
         sb = web_sig()
@@ -702,8 +776,10 @@ def validate_web() -> None:
         sa = web_sig()
         ab = wshot(f"{n:03d}_web_swipe_after.png")
         record("page web", "swipe", "glissement horizontal",
-               "l'écran courant change : le libellé d'écran et la grille "
-               "basculent sur l'écran suivant du layout",
+               "glissement horizontal du doigt sur la page : le libellé "
+               "d'écran (#1 → #2) et la grille basculent sur l'écran suivant "
+               "du layout ; la bande de panneaux et les réglages restent "
+               "ceux du nouvel écran",
                "OK" if sa != sb else "WARN", bb, ab, sb, sa)
         n += 1
         sb = web_sig()
@@ -714,8 +790,9 @@ def validate_web() -> None:
         sa = web_sig() + f"|nom={after}"
         ab = wshot(f"{n:03d}_web_nom_after.png")
         record("page web", "champ nom appareil", "saisie",
-               "le nom d'identification est persisté en localStorage et "
-               "rechargé à la prochaine ouverture",
+               "saisie d'un texte dans le champ « nom » du pied de page : le "
+               "nom est persisté en localStorage et rechargé à la prochaine "
+               "ouverture de la page ; aucun autre champ ne bouge",
                "OK" if after == "Pixel Valid" else "FAIL", bb, ab, sb, sa)
         n += 1
         b.close()
