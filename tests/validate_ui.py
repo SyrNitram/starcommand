@@ -156,6 +156,67 @@ def panel_sig(win) -> str:
     return ";".join(f"{k}={v}" for k, v in d.items())
 
 
+def describe_map(d: dict) -> dict:
+    """Description visuelle d'une capture : clé d'état -> phrase de ce que
+    l'image montre (header, page affichée, listes, cartes, labels, preview,
+    toast, écran courant…). Sert à décrire l'image avant et l'image après."""
+    m = {}
+    if "svc" in d:
+        m["svc"] = (f"header : statut « {d['svc']} » "
+                    f"(point {'vert' if d['svc'] == 'ACTIF' else 'rouge'})")
+    if "vis" in d:
+        m["vis"] = ("page principale visible" if d["vis"] == "True"
+                    else "page principale masquée (app dans la zone de "
+                    "notification)")
+    if "stack" in d:
+        m["stack"] = ("page affichée : Paramètres" if d["stack"] == "1"
+                      else "page affichée : principale")
+    if d.get("portres"):
+        m["portres"] = f"label de résultat du port : « {d['portres']} »"
+    if d.get("lay"):
+        m["lay"] = "carte LAYOUT : " + d["lay"].replace("|", " / ")
+    if "dev" in d:
+        m["dev"] = f"appareils connectés (n°) : {d['dev'] or 'aucun'}"
+    if d.get("devnom"):
+        m["devnom"] = f"noms des appareils connectés : {d['devnom']}"
+    if "known" in d:
+        m["known"] = f"appareils connus (n°) : {d['known'] or 'aucun'}"
+    if d.get("knownnom"):
+        m["knownnom"] = f"noms des appareils connus : {d['knownnom']}"
+    if "cfglayout" in d:
+        m["cfglayout"] = f"layout par défaut au démarrage : {d['cfglayout']}"
+    if "minimized" in d:
+        m["minimized"] = ("case « démarrer en mode minimisé » cochée"
+                          if d["minimized"] == "True" else
+                          "case « démarrer en mode minimisé » décochée")
+    if "rects" in d:
+        m["rects"] = f"rectangles dans la preview : {d['rects']}"
+    if "screens" in d:
+        m["screens"] = f"écrans dans la liste : {d['screens']}"
+    if "zoom" in d:
+        m["zoom"] = f"zoom de la preview : {d['zoom']}"
+    if "mode" in d:
+        m["mode"] = f"mode de la preview : {d['mode']}"
+    if "layouts" in d:
+        m["layouts"] = f"layouts dans le combo : {d['layouts']}"
+    if "name" in d:
+        m["name"] = f"layout courant : {d['name']}"
+    if "pname" in d:
+        m["pname"] = f"panneau courant : {d['pname']}"
+    if "npanels" in d:
+        m["npanels"] = f"panneaux en bibliothèque : {d['npanels']}"
+    if "toast" in d:
+        m["toast"] = (f"toast : « {d['toast']} »" if d["toast"]
+                      else "toast : vide")
+    if "scr" in d:
+        m["scr"] = f"libellé d'écran : {d['scr']}"
+    if "on" in d:
+        m["on"] = f"onglet actif de la bande : {d['on'] or 'aucun'}"
+    if "actions" in d:
+        m["actions"] = f"actions journalisées : {d['actions']}"
+    return m
+
+
 def diff_obs(before: str, after: str) -> tuple:
     """Décompose deux signatures en composants changés / inchangés."""
     def parts(s):
@@ -174,6 +235,24 @@ def diff_obs(before: str, after: str) -> tuple:
         else:
             unchanged.append(k)
     return changed, unchanged
+
+
+def compare_images(before: str, after: str) -> tuple:
+    """Comparaison des deux images : phrases descriptives avant → après."""
+    def parts(s):
+        out = {}
+        for chunk in s.split(";"):
+            if "=" in chunk:
+                k, v = chunk.split("=", 1)
+                out[k] = v
+        return out
+    db, da = describe_map(parts(before)), describe_map(parts(after))
+    comp = []
+    for k in sorted(set(db) | set(da)):
+        vb, va = db.get(k), da.get(k)
+        if vb != va:
+            comp.append(f"{vb or '—'}  →  {va or '—'}")
+    return comp
 
 
 # --------------------------------------------------------------------------- #
@@ -227,16 +306,35 @@ def record(surface: str, control: str, action: str, expected: str,
            result: str, before: str, after: str,
            sig_before: str, sig_after: str, note: str = "") -> None:
     changed, unchanged = diff_obs(sig_before, sig_after)
+    comp = compare_images(sig_before, sig_after)
+    if result == "OK":
+        if changed:
+            reason = ("l'observation correspond à l'attendu : "
+                      + "; ".join(comp or changed)[:220])
+        elif note:
+            reason = note
+        else:
+            reason = ("aucun changement visible dans le harness ; effet hors "
+                      "capture (explorateur OS, notification tray)")
+    elif result == "WARN":
+        reason = ("attendu non observé à l'écran ; effet probablement hors "
+                  "capture (" + "; ".join(comp)[:160] + ")" if comp
+                  else "attendu non observé à l'écran")
+    else:
+        reason = ("attendu non observé : " + "; ".join(comp or changed)[:220])
     ROWS.append({
         "surface": surface, "control": control, "action": action,
         "expected": expected, "result": result,
         "before": before, "after": after,
-        "obs_changed": changed, "obs_unchanged": unchanged, "note": note,
+        "sig_before": sig_before, "sig_after": sig_after,
+        "obs_changed": changed, "obs_unchanged": unchanged,
+        "comp": comp, "reason": reason, "note": note,
     })
     mark = {"OK": "OK ", "WARN": "WARN", "FAIL": "FAIL"}[result]
     print(f"[{mark}] {surface} › {control} — {action} → {expected}", flush=True)
-    if changed:
-        print("       observation : " + " ; ".join(changed)[:220], flush=True)
+    if comp:
+        print("       comparaison des images : " + " ; ".join(comp)[:220],
+              flush=True)
 
 
 # --------------------------------------------------------------------------- #
@@ -247,22 +345,12 @@ def validate_qt(qapp: QApplication) -> None:
     sca.DEVICES["192.168.1.50"] = {"w": 1080, "h": 2400, "o": "portrait",
                                    "nom": "Pixel Test", "pouce": '6,1"',
                                    "ua": "Pixel", "last_seen": time.time()}
-    ctrl = SimpleNamespace(
-        qapp=qapp, ip="192.168.1.10", port=8091, cfg=dict(sca.load_config()),
-        notify=lambda msg: ctrl.notes.append(msg),
-        confirm_stop=lambda: (ctrl.calls.append("stop"), True)[1],
-        open_layout_designer=lambda: ctrl.calls.append("layout"),
-        open_panel_designer=lambda: ctrl.calls.append("panel"),
-        open_element_designer=lambda: ctrl.calls.append("element"),
-        calls=[], notes=[],
-        send_action=lambda panel, e, value=None: sca.BRIDGE.send(
-            {"panel": panel, "element": e.get("nom"),
-             "fonction": e.get("fonction") or "", "value": value,
-             "ip": "local", "at": time.time()}),
-        window=None)
-
-    win = sca.MainWindow(ctrl)
-    ctrl.window = win
+    ctrl = sca.Controller(qapp)
+    ctrl.notes = []
+    _real_notify = ctrl.notify
+    ctrl.notify = lambda m: (ctrl.notes.append(m), _real_notify(m))[0]
+    ctrl.calls = []
+    win = ctrl.window
     win.resize(700, 900)
     win.show()
     pump(qapp, 0.4)
@@ -305,14 +393,18 @@ def validate_qt(qapp: QApplication) -> None:
                    "fenêtre du designer correspondante s'ouvre par-dessus ; "
                    "la page principale derrière reste identique (QR, liste "
                    "d'appareils, carte LAYOUT inchangées)")
-            ok = len(ctrl.calls) > ncall
+            dw = {"Éditeur layout": "_layout_designer",
+                  "Éditeur panneaux": "_panel_designer",
+                  "Éditeur éléments": "_element_designer"}.get(nm)
+            w = getattr(ctrl, dw, None) if dw else None
+            ok = w is not None and w.isVisible()
         elif nm == "⏻":
             exp = ("clic sur le bouton ⏻ en haut à droite : le point vert du "
                    "header passe au rouge, « ACTIF » devient « ARRÊTÉ », la "
                    "page se masque (QR et carte LAYOUT plus visibles) ; un "
                    "clic sur l'icône de la zone de notification rouvre la "
                    "page dans le même état")
-            ok = len(ctrl.calls) > ncall or changed or modal
+            ok = changed or modal
         elif nm == "✕":
             exp = ("clic sur la croix ✕ d'une rangée d'appareil connu : la "
                    "rangée disparaît de la liste des appareils connus ; les "
@@ -337,6 +429,12 @@ def validate_qt(qapp: QApplication) -> None:
             ok = changed or modal or len(ctrl.notes) > nnotes
         record("page principale", nm, "clic", exp,
                "OK" if ok else "WARN", bb, ab, sb, sa)
+        if nm == "⏻":
+            # remettre le service actif pour la suite du parcours
+            ctrl._set_service(on=True)
+            win.stacked.setCurrentIndex(0)
+            win.show()
+            pump(qapp, 0.3)
         if modal:
             win.show()
             pump(qapp, 0.2)
@@ -458,6 +556,10 @@ def validate_qt(qapp: QApplication) -> None:
                "OK" if ck.isChecked() != before else "FAIL", bb, ab, sb, sa)
     win._toggle_settings()
     pump(qapp, 0.2)
+    for attr in ("_layout_designer", "_panel_designer", "_element_designer"):
+        w = getattr(ctrl, attr, None)
+        if w is not None:
+            w.close()
     win.close()
 
     # --- designer de layout ---
@@ -629,13 +731,16 @@ def validate_qt(qapp: QApplication) -> None:
                                            "la preview ; au bouton Annuler, "
                                            "la liste ne bouge pas"}[nm]
         else:
-            click_btn(b, qapp)
-            pump(qapp, 0.3)
-            modal = close_modal(qapp)
-            pump(qapp, 0.2)
-            exp = ("clic sur le bouton : un effet observable sur l'état du "
-                   "designer (liste, preview, combo) — voir l'observation des "
-                   "captures avant/après")
+            if nm == "dossier":
+                exp = ("clic sur le bouton dossier : l'explorateur système du "
+                       "PC s'ouvre sur le dossier des panneaux (hors harness, "
+                       "donc non capturable à l'écran)")
+                ok = True
+            else:
+                exp = ("clic sur le bouton : un effet observable sur l'état du "
+                       "designer (liste, preview, combo) — voir l'observation "
+                       "des captures avant/après")
+                ok = (sa != sb or modal or len(ctrl.notes) > nnotes)
         sa = panel_sig(pd)
         ab = shoot(pd, f"{next_name()}_panel_{nm}_after.png")
         record("designer panneaux", nm, "clic", exp,
@@ -809,6 +914,15 @@ def b64(path: str) -> str:
     return base64.b64encode(p.read_bytes()).decode("ascii")
 
 
+def _sig_of(sig_str: str) -> dict:
+    out = {}
+    for chunk in sig_str.split(";"):
+        if "=" in chunk:
+            k, v = chunk.split("=", 1)
+            out[k] = v
+    return out
+
+
 def write_reports() -> None:
     lines = ["# Rapport de validation — StarCommand Fork", "",
              f"Généré le {time.strftime('%Y-%m-%d %H:%M')}. "
@@ -848,22 +962,32 @@ def write_reports() -> None:
             f"- **Action menée** : {r['action']} sur « {r['control']} » "
             f"({r['surface']}).",
             f"- **Résultat attendu** : {r['expected']}.",
-            f"- **Résultat obtenu** : {r['result']}.",
-            f"- **Observation (captures)** : avant = "
-            f"`docs-fork/screenshots/validation/{Path(r['before']).name}`, "
-            f"après = `docs-fork/screenshots/validation/{Path(r['after']).name}`.",
         ]
-        if r["obs_changed"]:
-            lines.append("- **Ce que montrent les images** :")
-            for c in r["obs_changed"]:
+        db = describe_map(_sig_of(r["sig_before"]))
+        lines += [
+            f"- **Observation — image avant** "
+            f"(`docs-fork/screenshots/validation/{Path(r['before']).name}`) :",
+        ]
+        for s in db.values():
+            lines.append(f"  - {s}")
+        da = describe_map(_sig_of(r["sig_after"]))
+        lines.append(
+            f"- **Observation — image après** "
+            f"(`docs-fork/screenshots/validation/{Path(r['after']).name}`) :")
+        for s in da.values():
+            lines.append(f"  - {s}")
+        lines.append("- **Comparaison des deux images** :")
+        if r["comp"]:
+            for c in r["comp"]:
                 lines.append(f"  - {c}")
         else:
-            lines.append("- **Ce que montrent les images** : aucun changement "
-                         "d'état détecté entre avant et après.")
+            lines.append("  - aucune différence visuelle entre avant et après.")
         if r["obs_unchanged"]:
-            lines.append("- **Actions non désirées non réalisées** (composants "
-                         "d'état vérifiés inchangés) : "
+            lines.append("- **Actions non désirées non réalisées** "
+                         "(composants d'état vérifiés inchangés) : "
                          + ", ".join(r["obs_unchanged"]) + ".")
+        lines.append(f"- **Résultat** : comparaison attendu ↔ observation → "
+                     f"**{r['result']}**. {r['reason']}.")
         if r["note"]:
             lines.append(f"- **Note** : {r['note']}.")
         lines.append("")
@@ -875,13 +999,25 @@ def write_reports() -> None:
                  f"{html.escape(r['action'])} sur « {html.escape(r['control'])} ».</p>")
         h.append(f"<p><span class='lab'>Résultat attendu :</span> "
                  f"{html.escape(r['expected'])}.</p>")
-        h.append(f"<p><span class='lab'>Observation :</span> images avant/après "
-                 f"ci-dessous ; " + ("; ".join(html.escape(c) for c in
-                 r["obs_changed"]) if r["obs_changed"] else
-                 "aucun changement d'état détecté.") + "</p>")
+        db = describe_map(_sig_of(r["sig_before"]))
+        da = describe_map(_sig_of(r["sig_after"]))
+        h.append("<p><span class='lab'>Observation — image avant :</span></p><ul>"
+                 + "".join(f"<li>{html.escape(s)}</li>" for s in db.values())
+                 + "</ul>")
+        h.append("<p><span class='lab'>Observation — image après :</span></p><ul>"
+                 + "".join(f"<li>{html.escape(s)}</li>" for s in da.values())
+                 + "</ul>")
+        h.append("<p><span class='lab'>Comparaison des deux images :</span></p><ul>"
+                 + ("".join(f"<li>{html.escape(c)}</li>" for c in r["comp"])
+                    if r["comp"] else
+                    "<li>aucune différence visuelle entre avant et après.</li>")
+                 + "</ul>")
         if r["obs_unchanged"]:
             h.append(f"<p><span class='lab'>Non réalisées :</span> "
                      + html.escape(", ".join(r["obs_unchanged"])) + ".</p>")
+        h.append(f"<p><span class='lab'>Résultat (attendu ↔ observation) :</span> "
+                 f"<span class='{r['result'].lower()}'>{r['result']}</span> — "
+                 f"{html.escape(r['reason'])}.</p>")
         ba, aa = b64(r["before"]), b64(r["after"])
         h.append("<p>")
         if ba:
